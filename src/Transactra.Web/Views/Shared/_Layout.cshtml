@@ -1,0 +1,14 @@
+@inject IWebHostEnvironment Environment
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@(ViewData["Title"] ?? ViewContext.RouteData.Values["action"]) · Transactra</title>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"><link rel="stylesheet" href="~/css/onboarding.css"></head>
+<body><header class="border-bottom"><nav class="container d-flex align-items-center flex-wrap gap-3 py-3">
+<a class="brand me-auto" href="/">Transactra</a>
+@if(User.IsInRole("Customer")){<a href="/Application">Application</a><a href="/MyAccounts">My accounts</a>}
+@if(User.IsInRole("OperationsOfficer")){<a href="/Onboarding/Queue">Review queue</a><a href="/Customers/Search">Customers</a><a href="/Customers/Deposit">Record deposit</a>}
+@if(User.IsInRole("Administrator")){<a href="/Tiers">Tiers &amp; limits</a>}
+@if(Environment.IsDevelopment()){<a href="/Dev">Demo personas</a>}
+</nav></header><div class="simulation"><div class="container">Simulation · Use fictional people, documents and funds.</div></div>
+<main class="container py-4">@if(TempData["Success"] is string message){<div class="alert alert-success" role="status">@message</div>}
+@RenderBody()</main><dialog id="txConfirmModal"><h2>Confirm action</h2><p></p><button type="button" class="btn btn-light">Cancel</button> <button type="button" class="btn btn-primary">Confirm</button></dialog>
+<script src="~/js/site.js"></script>@await RenderSectionAsync("Scripts",false)</body></html>

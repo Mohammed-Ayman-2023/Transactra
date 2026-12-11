@@ -1,0 +1,10 @@
+@model ApplicationStatusViewModel
+<h1>Application status</h1>
+@if(Model==null){<div class="card"><p>You can start your first application.</p><a href="/Application/Apply">Apply for an account</a></div>}else{
+<div class="card"><h2>@Model.Reference <span class="badge text-bg-secondary">@Model.Status</span></h2><p>@Model.Form.FullName · Revision @Model.Revision</p>
+<ol>@foreach(var step in Model.Timeline){<li>@step.Status · @step.When.ToString("dd MMM yyyy HH:mm")</li>}</ol>
+@if(Model.Reason!=null){<p><strong>Officer’s reason</strong> @Model.Reason</p>}
+<h2>Documents</h2><ul>@foreach(var d in Model.Form.Documents){<li>@d.DocumentType · @d.ReferenceNumber · expires @d.ExpiryDate</li>}</ul>
+@if(Model.Status=="Returned"){<a href="/Application/Edit">Correct and resubmit</a>}
+@if(Model.Status=="Approved"){<a href="/MyAccounts">View my accounts</a>}
+@if(Model.Status=="Rejected" && Model.Timeline.Last().When<=Display.Now.AddDays(-30)){<a href="/Application/Apply">Start a new application</a>}</div>}

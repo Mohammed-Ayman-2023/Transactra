@@ -1,0 +1,4 @@
+<h1>Choose a demo persona</h1><div class="row g-3">
+@foreach(var p in Transactra.Web.Controllers.DevController.Personas){
+<div class="col-md-4"><form asp-action="Select" method="post"><input type="hidden" name="id" value="@p.Key"><button class="btn btn-outline-primary w-100">@p.Value.Name</button></form></div>
+}</div>
