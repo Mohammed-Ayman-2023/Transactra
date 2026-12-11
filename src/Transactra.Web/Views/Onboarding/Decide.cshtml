@@ -1,0 +1,9 @@
+@model DecisionForm
+@{ApplicationStatusViewModel a=ViewBag.App;bool blocked=a.Screening.Any(s=>s.Revision==a.Revision && s.Outcome=="PossibleMatch" && s.Disposition==null);}
+<a href="/Onboarding/Details/@a.Id">Application details</a><h1>Decide application</h1><p>@a.Form.FullName · @a.Reference</p>
+@if(blocked){<p class="alert alert-warning">Resolve the open watchlist match before recording a decision.</p>}
+<form class="card" method="post" asp-action="Decide" asp-route-id="@a.Id" data-confirm="Record this final review decision?"><div asp-validation-summary="All"></div><input type="hidden" asp-for="Revision">
+<label asp-for="Decision"></label><select class="form-select" asp-for="Decision"><option>Approve</option><option>Return</option><option>Reject</option></select>
+<label asp-for="RiskLevel">Risk level for approval</label><select class="form-select" asp-for="RiskLevel"><option value="">Choose risk level</option><option>Low</option><option>Medium</option><option>High</option></select>
+<label asp-for="TierId">Tier for approval</label><select class="form-select" asp-for="TierId"><option value="">Choose tier</option>@foreach(var t in new[]{1,2,3}){<option value="@t">Tier @t</option>}</select>
+<label asp-for="Reason"></label><textarea class="form-control" asp-for="Reason" minlength="10" maxlength="500" required></textarea><div><button disabled="@blocked" class="btn btn-primary mt-3">Record decision</button></div></form>

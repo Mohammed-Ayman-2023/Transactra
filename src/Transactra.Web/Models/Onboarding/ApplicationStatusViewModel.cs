@@ -8,6 +8,7 @@ public class ApplicationStatusViewModel
     public int Revision {get;set;}=1;
     public DateTime Submitted {get;set;}
     public int? Reviewer {get;set;}
+    public List<ScreeningResultRow> Screening {get;set;}=[];
     public string? Reason {get;set;}
     public string? RiskLevel {get;set;}
     public int? TierId {get;set;}

@@ -9,7 +9,9 @@ public class OnboardingSamples
         var samples=new OnboardingSamples();
         foreach(var (id,name,status) in new (int,string,string)[]{
             (1,"Mona Hassan Shaker","Approved"),(2,"Omar Nabil Farid","Approved"),(3,"Salma Adel Zaki","Approved"),
-            (35,"Dalia Rashad Selim","Submitted"),(36,"Hani Adel Mansour","UnderReview"),(37,"Mostafa Maher Selim","Returned")})
+            (35,"Dalia Rashad Selim","Submitted"),(36,"Hani Adel Mansour","UnderReview"),(37,"Mostafa Maher Selim","Returned"),
+            (52,"Lina Farid","Submitted"),(53,"Tamer Amin","Submitted"),(54,"Yasmin Zaki","UnderReview"),
+            (55,"Sara Adel","Submitted"),(56,"Tarek Sami","Submitted"),(57,"Rana Khalil","UnderReview")})
         {
             var submitted=Display.Now.AddDays(-3).AddHours(id);
             var app=new ApplicationStatusViewModel {Id=id,UserId=id+8,Status=status,Submitted=submitted,
@@ -20,6 +22,7 @@ public class OnboardingSamples
             app.Timeline.Add(new("Submitted",submitted));
             if(status!="Submitted") app.Timeline.Add(new("Under review",submitted.AddHours(1)));
             if(status is "Approved" or "Returned") app.Timeline.Add(new(status,submitted.AddHours(2)));
+            if(id==36) app.Screening.Add(new(1,"PossibleMatch","Hani Adel Mansour","Mock Sanctions List A","Exact normalized name"));
             samples.Applications.Add(app);
         }
         return samples;
