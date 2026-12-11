@@ -1,0 +1,5 @@
+@model CustomerProfileViewModel
+<a href="/Customers/Search">Customer search</a><h1>@Model.Customer.Name</h1>
+<p>@Model.Customer.Email · @Model.Customer.Phone · @Model.Customer.City</p><p>@Model.Customer.Status · Risk @(Model.Customer.Risk??"pending") · Tier @(Model.Customer.Tier?.ToString()??"pending")</p>
+@if(Model.Customer.Status=="Active"){<a class="btn btn-primary mb-3" asp-action="OpenAccount" asp-route-customerId="@Model.Customer.Id">Open account</a>}
+<partial name="_AccountCards" model="Model"/>

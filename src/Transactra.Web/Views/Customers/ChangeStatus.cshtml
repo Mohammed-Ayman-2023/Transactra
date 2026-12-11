@@ -1,0 +1,6 @@
+@model ChangeStatusForm
+<h1>Change account status</h1><form method="post" asp-action="ChangeStatus" class="card" data-confirm="Change the status of this account?"><div asp-validation-summary="All"></div>
+<label asp-for="Number">Account</label><select class="form-select" asp-for="Number">@foreach(KeyValuePair<string,string> a in ViewBag.Options){<option value="@a.Key">@a.Value</option>}</select>
+<label asp-for="ActionName">Action</label><select class="form-select" asp-for="ActionName"><option>Freeze</option><option>Unfreeze</option><option>Close</option></select>
+<label asp-for="Reason"></label><textarea class="form-control" asp-for="Reason" minlength="10" maxlength="500" required></textarea>
+<div><button class="btn btn-primary mt-3">Change status</button></div></form>
