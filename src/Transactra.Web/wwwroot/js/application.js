@@ -1,8 +1,8 @@
 const docs=document.querySelector('#documents');
 const template=docs.firstElementChild.cloneNode(true);
 function renumber(){
-    [...docs.children].forEach((row,i)=>row.querySelectorAll('[name],[for]').forEach(el=>{
-        for(const attr of ['name','id','for']) if(el.hasAttribute(attr))
+    [...docs.children].forEach((row,i)=>row.querySelectorAll('[name],[for],[data-valmsg-for]').forEach(el=>{
+        for(const attr of ['name','id','for','data-valmsg-for']) if(el.hasAttribute(attr))
             el.setAttribute(attr,el.getAttribute(attr).replace(/Documents\[\d+\]/,'Documents['+i+']').replace(/Documents_\d+__/,'Documents_'+i+'__'));
     }));
     document.querySelector('#add').disabled=docs.children.length>=3;

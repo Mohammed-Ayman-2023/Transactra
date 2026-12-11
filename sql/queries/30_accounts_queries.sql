@@ -62,3 +62,66 @@ BEGIN
 END;
 ROLLBACK;
 GO
+
+-- Q-C07 Transfer limits and customer counts.
+SELECT t.tierId,t.name,t.maxSingleTransfer,t.dailyTransferLimit,COUNT(c.customerId) AS customers
+FROM dbo.kyc_tiers t LEFT JOIN dbo.customers c ON c.tierId=t.tierId GROUP BY t.tierId,t.name,t.maxSingleTransfer,t.dailyTransferLimit;
+GO
+-- Q-C08 Update limits while keeping tiers ordered.
+DECLARE @tier TINYINT=2,@single DECIMAL(18,2)=22000,@daily DECIMAL(18,2)=55000;
+BEGIN TRANSACTION;
+UPDATE t SET maxSingleTransfer=@single,dailyTransferLimit=@daily FROM dbo.kyc_tiers t
+WHERE tierId=@tier AND @single>0 AND @daily BETWEEN @single AND 1000000 AND NOT EXISTS
+(SELECT 1 FROM dbo.kyc_tiers other WITH(UPDLOCK,HOLDLOCK) WHERE
+ (other.tierId<@tier AND (other.maxSingleTransfer>@single OR other.dailyTransferLimit>@daily)) OR
+ (other.tierId>@tier AND (other.maxSingleTransfer<@single OR other.dailyTransferLimit<@daily)));
+IF @@ROWCOUNT=1 EXEC dbo.usp_WriteAudit 1,'TierLimitsChanged','Tier',@tier;
+ROLLBACK;
+GO
+-- Q-C09 Change an active customer's tier with a recorded reason.
+DECLARE @customer INT=1,@tier TINYINT=3,@reason NVARCHAR(500)=N'Fictional annual customer review.';
+BEGIN TRANSACTION;
+UPDATE dbo.customers SET tierId=@tier WHERE customerId=@customer AND status='Active'
+AND (riskLevel<>'High' OR @tier=1) AND LEN(TRIM(@reason)) BETWEEN 10 AND 500;
+IF @@ROWCOUNT=1
+BEGIN
+    DECLARE @details NVARCHAR(MAX)=(SELECT @reason AS reason,@tier AS tier FOR JSON PATH,WITHOUT_ARRAY_WRAPPER);
+    EXEC dbo.usp_WriteAudit 1,'CustomerTierChanged','Customer',@customer,'Success',@details;
+END;
+ROLLBACK;
+GO
+-- Q-C10 Synthetic funding example. Roll back the transfer, balance snapshots, ledger and request record together.
+DECLARE @actor INT=2,@dest INT=2,@source INT=1,@amount DECIMAL(18,2)=250,@description NVARCHAR(140)=N'Salary (synthetic)',
+    @key UNIQUEIDENTIFIER=NEWID(),@now DATETIME2(3)=SYSDATETIME(),@transfer BIGINT,@reference VARCHAR(20);
+DECLARE @hash BINARY(32)=HASHBYTES('SHA2_256',CONCAT('Deposit|',@dest,'|',@amount,'|',@description));
+BEGIN TRANSACTION;
+IF EXISTS(SELECT 1 FROM dbo.idempotency_records WITH(UPDLOCK,HOLDLOCK) WHERE userId=@actor AND idempotencyKey=@key)
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM dbo.idempotency_records WHERE userId=@actor AND idempotencyKey=@key AND requestHash=@hash)
+        THROW 51200,'Request key already used for a different deposit.',1;
+    SELECT t.referenceNo FROM dbo.idempotency_records r JOIN dbo.transfers t ON r.transferId=t.transferId
+    WHERE r.userId=@actor AND r.idempotencyKey=@key;
+END
+ELSE
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM dbo.accounts WITH(UPDLOCK,HOLDLOCK) WHERE accountId=@source AND isInternal=1)
+        THROW 51201,'Missing funding account.',1;
+    IF NOT EXISTS(SELECT 1 FROM dbo.accounts a WITH(UPDLOCK,HOLDLOCK) LEFT JOIN dbo.wallet_accounts w ON w.accountId=a.accountId
+        WHERE a.accountId=@dest AND a.isInternal=0 AND a.status='Active' AND (w.maxBalance IS NULL OR a.balance+@amount<=w.maxBalance))
+        THROW 51202,'Destination cannot receive this deposit.',1;
+    DECLARE @sequence INT=(SELECT ISNULL(MAX(TRY_CONVERT(INT,RIGHT(referenceNo,6))),0)+1 FROM dbo.transfers WITH(UPDLOCK,HOLDLOCK)
+        WHERE referenceNo LIKE CONCAT('TRX-',CONVERT(CHAR(8),@now,112),'-%'));
+    SET @reference=CONCAT('TRX-',CONVERT(CHAR(8),@now,112),'-',RIGHT('000000'+CONVERT(VARCHAR(10),@sequence),6));
+    INSERT dbo.transfers(referenceNo,transferType,sourceAccountId,destinationAccountId,amount,description,status,initiatedBy,completedAt)
+    VALUES(@reference,'Deposit',@source,@dest,@amount,@description,'Completed',@actor,@now);
+    SET @transfer=SCOPE_IDENTITY();
+    UPDATE dbo.accounts SET balance=balance+IIF(accountId=@source,-@amount,@amount) WHERE accountId IN(@source,@dest);
+    INSERT dbo.ledger_entries(transferId,accountId,entryType,amount,balanceAfter)
+    SELECT @transfer,accountId,IIF(accountId=@source,'Debit','Credit'),@amount,balance FROM dbo.accounts WHERE accountId IN(@source,@dest);
+    INSERT dbo.idempotency_records(userId,idempotencyKey,operationType,requestHash,resultStatus,resultCode,transferId,createdAt)
+    VALUES(@actor,@key,'Deposit',@hash,'Completed','OK',@transfer,@now);
+    EXEC dbo.usp_WriteAudit @actor,'DepositRecorded','Transfer',@transfer;
+    SELECT @reference AS depositReference;
+END;
+ROLLBACK;
+GO
