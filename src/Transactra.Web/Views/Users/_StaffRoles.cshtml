@@ -1,0 +1,7 @@
+@using Transactra.Web.Models.Users
+@model string[]
+@foreach (var role in UserRow.StaffRoles)
+{
+    <div class="form-check"><input type="checkbox" class="form-check-input" id="@role" name="Roles" value="@role" checked="@Model.Contains(role)">
+        <label for="@role" class="form-check-label mt-0">@role</label></div>
+}

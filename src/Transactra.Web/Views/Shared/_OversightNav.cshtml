@@ -1,0 +1,19 @@
+<nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Staff tools">
+@if (User.IsInRole("Administrator"))
+{
+    <a href="/Users">Users and roles</a><a href="/FraudRules">Fraud rules</a><a href="/Reports/Dashboard">Dashboard</a>
+    <a href="/Reconciliation">Reconciliation</a><a href="/AccountHistory">Account history</a>
+}
+@if (User.IsInRole("ComplianceAnalyst"))
+{
+    <a href="/Alerts">Alerts</a><a href="/Cases">Cases</a>
+}
+@if (User.IsInRole("Administrator") || User.IsInRole("ComplianceAnalyst") || User.IsInRole("OperationsOfficer"))
+{
+    <a href="/Reports">Reports</a>
+}
+@if (User.IsInRole("Administrator") || User.IsInRole("ComplianceAnalyst"))
+{
+    <a href="/Audit">Audit history</a>
+}
+</nav>
