@@ -1,0 +1,26 @@
+@using Transactra.Web.Models.Compliance
+@model List<AlertRow>
+@{ AlertFilter filter = ViewBag.Filter; List<FraudRuleRow> rules = ViewBag.Rules; }
+<partial name="_OversightNav" />
+<h1>Alert queue</h1>
+<form method="get" class="card mb-3"><div class="row g-3 align-items-end">
+    <div class="col-md"><label for="severity">Severity</label><select class="form-select" id="severity" name="Severity"><option value="">All severities</option>
+        @foreach (var severity in new[] { "High", "Medium", "Low" }) { <option selected="@(filter.Severity == severity)">@severity</option> }
+    </select></div>
+    <div class="col-md"><label for="rule">Rule</label><select class="form-select" id="rule" name="Rule"><option value="">All rules</option>
+        @foreach (var rule in rules) { <option value="@rule.Id" selected="@(filter.Rule == rule.Id)">@rule.Name</option> }
+    </select></div>
+    <div class="col-md"><label for="status">Status</label><select class="form-select" id="status" name="Status"><option value="">Open alerts</option>
+        @foreach (var s in new[] { "New", "UnderReview", "Closed", "All" }) { <option selected="@(filter.Status == s)">@s</option> }
+    </select></div>
+    <div class="col-auto"><button class="btn btn-primary">Filter</button></div>
+</div></form>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Severity</th><th>Rule</th><th>Summary</th><th>Account</th><th>Created</th><th>Status</th><th>Case</th></tr></thead>
+<tbody>@foreach (var alert in Model)
+{
+    <tr><td>@alert.Severity</td><td>@rules.Single(r => r.Id == alert.RuleId).Name</td>
+        <td><a asp-action="Details" asp-route-id="@alert.Id">@alert.Summary</a></td><td>@alert.Account<small class="d-block">@alert.Customer</small></td>
+        <td>@alert.Created.ToString("dd MMM HH:mm")</td><td>@alert.Status</td><td>@if (alert.CaseId is int id) { <a href="/Cases/Details/@id">View case</a> } else { <span>Unassigned</span> }</td></tr>
+}</tbody></table></div>
+@if (Model.Count == 0) { <p>No alerts match these filters.</p> }
