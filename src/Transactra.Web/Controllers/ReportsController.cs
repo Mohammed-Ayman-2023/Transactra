@@ -122,8 +122,14 @@ public sealed partial class ReportsController : DemoController
         }
     }
 
-    private static string LatestReconciliationLabel(ReportsSamples data) => "Pass";
-    private static ReportTable ReconciliationTable(ReportsSamples data) =>
-        new("Latest reconciliation", ["Status", "Accounts checked", "Transfers checked", "Exceptions"],
-            [new("Accounts", 65, "Pass", 65, data.Transfers.Count, 0)], "Latest demo run");
+    private static ReconciliationRunRow LatestRun(ReportsSamples data) => data.Runs.MaxBy(r => r.When)!;
+    private static string LatestReconciliationLabel(ReportsSamples data) => LatestRun(data).Status;
+
+    private static ReportTable ReconciliationTable(ReportsSamples data)
+    {
+        var run = LatestRun(data);
+        return new("Latest reconciliation", ["Time", "Status", "Accounts", "Transfers", "Exceptions"],
+            [new("Latest run exceptions", run.Exceptions.Count, run.When.ToString("yyyy-MM-dd HH:mm"),
+                run.Status, run.Accounts, run.Transfers, run.Exceptions.Count)], $"Run by {run.RunBy}");
+    }
 }

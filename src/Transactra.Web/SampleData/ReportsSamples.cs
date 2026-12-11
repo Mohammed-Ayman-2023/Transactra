@@ -24,6 +24,7 @@ public sealed partial class ReportsSamples
                     rejection, source, destination, 200 + day * 42 + i * 125));
             }
         }
+        data.AddOversight();
         return data;
     }
 

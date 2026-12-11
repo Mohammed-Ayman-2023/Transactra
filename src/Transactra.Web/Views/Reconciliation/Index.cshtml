@@ -1,0 +1,16 @@
+@using Transactra.Web.Models.Reports
+@model List<ReconciliationRunRow>
+<partial name="_OversightNav" />
+<h1>Reconciliation</h1>
+<form method="post" asp-action="Run" data-confirm="Run reconciliation checks on the sample ledger?" class="mb-3">
+    <button class="btn btn-primary">Run checks now</button>
+</form>
+<div class="table-responsive"><table class="table"><thead><tr>
+    <th>Time</th><th>Run by</th><th>Accounts checked</th><th>Transfers checked</th><th>Status</th><th>Exceptions</th>
+</tr></thead><tbody>
+@foreach (var run in Model)
+{
+    <tr><td><a asp-action="Details" asp-route-runId="@run.Id">@run.When.ToString("dd MMM yyyy HH:mm")</a></td>
+        <td>@run.RunBy</td><td>@run.Accounts</td><td>@run.Transfers</td><td>@run.Status</td><td>@run.Exceptions.Count</td></tr>
+}
+</tbody></table></div>

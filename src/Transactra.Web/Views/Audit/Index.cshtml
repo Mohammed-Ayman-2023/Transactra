@@ -1,0 +1,28 @@
+@using System.Text.Json
+@using Transactra.Web.Models.Reports
+@model List<AuditRow>
+@{ AuditFilter filter = ViewBag.Filter; List<string> actors = ViewBag.Actors; List<string> entities = ViewBag.Entities; List<string> actions = ViewBag.Actions; }
+<partial name="_OversightNav" />
+<h1>Audit history</h1>
+<form method="get" class="card mb-3"><div class="row g-3 align-items-end">
+    <div class="col-md"><label for="from">From</label><input id="from" class="form-control" type="date" name="From" value="@filter.From?.ToString("yyyy-MM-dd")"></div>
+    <div class="col-md"><label for="to">To</label><input id="to" class="form-control" type="date" name="To" value="@filter.To?.ToString("yyyy-MM-dd")"></div>
+    @foreach (var field in new[] { ("Actor", filter.Actor, actors), ("Entity", filter.Entity, entities),
+        ("Action", filter.Action, actions), ("Outcome", filter.Outcome, new List<string> { "Success", "Failed", "Denied" }) })
+    {
+        <div class="col-md"><label for="@field.Item1">@field.Item1</label><select id="@field.Item1" class="form-select" name="@field.Item1">
+            <option value="">All</option>@foreach (var value in field.Item3) { <option selected="@(value == field.Item2)">@value</option> }
+        </select></div>
+    }
+    <div class="col-auto"><button class="btn btn-primary">Filter</button></div>
+</div></form>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Outcome</th><th>Details</th></tr></thead>
+<tbody>@foreach (var row in Model)
+{
+    using var json = JsonDocument.Parse(row.Details);
+    <tr><td>@row.When.ToString("dd MMM yyyy HH:mm")</td><td>@row.Actor</td><td>@row.Action</td>
+        <td>@row.EntityType · @row.Entity</td><td>@row.Outcome</td>
+        <td><details><summary>View JSON</summary><pre class="mb-0">@JsonSerializer.Serialize(json.RootElement, new JsonSerializerOptions { WriteIndented = true })</pre></details></td></tr>
+}</tbody></table></div>
+@if (Model.Count == 0) { <p>No audit events match these filters.</p> }
