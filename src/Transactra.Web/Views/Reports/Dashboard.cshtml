@@ -1,0 +1,20 @@
+@using Transactra.Web.Models.Reports
+@model DashboardViewModel
+<partial name="_OversightNav" />
+<h1>Dashboard</h1>
+<div class="row g-3 mb-3">
+@foreach (var tile in new[] { ("Transfers today", Model.Transfers.ToString()), ("Value today", Display.Money(Model.Value)),
+    ("Applications waiting", Model.Waiting.ToString()), ("New alerts", Model.Alerts.ToString()),
+    ("Open cases", Model.OpenCases.ToString()), ("Latest reconciliation", Model.LastReconciliation) })
+{
+    <div class="col-sm-6 col-lg-4"><section class="card h-100"><h2>@tile.Item1</h2><p class="fs-4 mb-0 text-end">@tile.Item2</p></section></div>
+}
+</div>
+<section class="card"><h2>Transfers in the last 30 days</h2>
+<div style="height:300px"><canvas id="report-chart" role="img" aria-label="Daily completed transfers in the last 30 days"
+    data-variant="line" data-labels="@System.Text.Json.JsonSerializer.Serialize(Model.Trend.Select(r => r.Date.ToString("dd MMM")))"
+    data-values="@System.Text.Json.JsonSerializer.Serialize(Model.Trend.Select(r => r.Count))"></canvas></div></section>
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/oversight-charts.js"></script>
+}

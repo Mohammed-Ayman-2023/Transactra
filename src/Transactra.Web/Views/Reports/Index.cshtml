@@ -1,0 +1,52 @@
+@using Transactra.Web.Models.Reports
+@using System.Globalization
+@model ReportPage
+<partial name="_OversightNav" />
+<h1>Reports</h1>
+<ul class="nav nav-pills gap-1 mb-3">
+@foreach (var tab in Model.Tabs)
+{
+    <li class="nav-item"><a class="nav-link @(tab.Key == Model.Filter.Report ? "active" : "")" asp-action="Index"
+        asp-route-report="@tab.Key" asp-route-from="@Model.Filter.From?.ToString("yyyy-MM-dd")"
+        asp-route-to="@Model.Filter.To?.ToString("yyyy-MM-dd")">@tab.Value</a></li>
+}
+</ul>
+<form method="get" class="card mb-3"><div asp-validation-summary="All"></div><input type="hidden" name="Report" value="@Model.Filter.Report">
+    <div class="row g-3 align-items-end">
+        <div class="col-md"><label for="from">From</label><input id="from" class="form-control" type="date" name="From" value="@Model.Filter.From?.ToString("yyyy-MM-dd")"></div>
+        <div class="col-md"><label for="to">To</label><input id="to" class="form-control" type="date" name="To" value="@Model.Filter.To?.ToString("yyyy-MM-dd")"></div>
+        <div class="col-auto"><button class="btn btn-primary">Apply dates</button></div>
+    </div>
+</form>
+<h2>@Model.Table.Title</h2>
+@if (Model.Table.Summary != null) { <p>@Model.Table.Summary</p> }
+@if (Model.Table.Headers.Length > 0)
+{
+    <a class="btn btn-outline-primary mb-3" asp-action="ExportCsv" asp-route-report="@Model.Filter.Report"
+       asp-route-from="@Model.Filter.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filter.To?.ToString("yyyy-MM-dd")">Export CSV</a>
+    @if (Model.Table.Lines.Count > 0)
+    {
+        <div class="card mb-3"><div style="height:275px"><canvas id="report-chart" role="img" aria-label="@Model.Table.Title chart"
+           data-labels="@System.Text.Json.JsonSerializer.Serialize(Model.Table.Lines.Select(r => r.Label))"
+           data-values="@System.Text.Json.JsonSerializer.Serialize(Model.Table.Lines.Select(r => r.ChartValue))"></canvas></div></div>
+        <div class="table-responsive"><table class="table"><thead><tr>
+        @foreach (var heading in Model.Table.Headers) { <th class="@(heading.Contains("(EGP)") ? "money" : "")">@heading</th> }
+        </tr></thead><tbody>
+        @foreach (var row in Model.Table.Lines)
+        {
+            <tr>@for (int i = 0; i < row.Cells.Length; i++)
+            {
+                bool money = Model.Table.Headers[i].Contains("(EGP)");
+                var value = row.Cells[i];
+                <td class="@(money ? "money" : "")">@(money && value is decimal amount ? Display.Money(amount)
+                    : value is decimal metric ? metric.ToString("0.00", CultureInfo.InvariantCulture) : value ?? "–")</td>
+            }</tr>
+        }
+        </tbody></table></div>
+    }
+    else { <p>No records in this date range.</p> }
+}
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/oversight-charts.js"></script>
+}
