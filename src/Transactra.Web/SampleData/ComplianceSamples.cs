@@ -35,6 +35,7 @@ public sealed partial class ComplianceSamples
                 Transfers = [new($"TRX-DEMO-{id:000}", created.AddMinutes(-5), source, account, 6200 + id * 150)]
             });
         }
+        data.AddCases(now);
         return data;
     }
 }

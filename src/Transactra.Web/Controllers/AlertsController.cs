@@ -45,5 +45,6 @@ public sealed class AlertsController : DemoController
     }
 
     private IActionResult Page(ComplianceSamples data, AlertRow alert) =>
-        View("Details", new AlertDetailViewModel(alert, data.Rules.Single(r => r.Id == alert.RuleId)));
+        View("Details", new AlertDetailViewModel(alert, data.Rules.Single(r => r.Id == alert.RuleId),
+            data.Cases.Find(c => c.Id == alert.CaseId)?.Number));
 }

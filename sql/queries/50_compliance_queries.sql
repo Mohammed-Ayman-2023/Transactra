@@ -94,3 +94,80 @@ BEGIN
 END;
 ROLLBACK;
 GO
+
+-- Q-F10 Case list with ownership, alert counts and age.
+SELECT c.caseNumber,c.title,c.status,c.priority,u.displayName AS analyst,COUNT(a.alertId) AS alerts,
+       DATEDIFF(day,c.openedAt,SYSDATETIME()) AS ageDays
+FROM dbo.compliance_cases c LEFT JOIN dbo.users u ON u.userId=c.assignedTo
+LEFT JOIN dbo.alerts a ON a.caseId=c.caseId
+GROUP BY c.caseNumber,c.title,c.status,c.priority,u.displayName,c.openedAt
+ORDER BY CASE WHEN c.status IN('Cleared','Closed') THEN 1 ELSE 0 END,c.openedAt,c.caseNumber;
+GO
+-- Q-F11 Open a case from an unassigned alert and track the link (rolled back).
+BEGIN TRANSACTION;
+DECLARE @actor INT=5,@alert INT,@case INT,@caseNumber VARCHAR(15)='CASE-2099-9999';
+SELECT TOP(1) @alert=alertId FROM dbo.alerts WITH(UPDLOCK,HOLDLOCK)
+WHERE caseId IS NULL AND status<>'Closed' ORDER BY alertId;
+IF @alert IS NOT NULL
+BEGIN
+    INSERT dbo.compliance_cases(caseNumber,title,status,priority,assignedTo,openedBy)
+    SELECT @caseNumber,N'Review fictional flagged transfers','Open',severity,@actor,@actor FROM dbo.alerts WHERE alertId=@alert;
+    SET @case=SCOPE_IDENTITY();
+    UPDATE dbo.alerts SET caseId=@case,status='UnderReview' WHERE alertId=@alert;
+    INSERT dbo.case_notes(caseId,writtenBy,actionType,noteText)
+    VALUES(@case,@actor,'AlertLinked',N'Linked the originating alert.');
+    EXEC dbo.usp_WriteAudit @actor,'CaseOpened','Case',@case;
+END;
+ROLLBACK;
+GO
+-- Q-F12 Case, timeline and linked alerts.
+DECLARE @case INT=(SELECT MIN(caseId) FROM dbo.compliance_cases);
+SELECT c.*,u.displayName AS analyst FROM dbo.compliance_cases c
+LEFT JOIN dbo.users u ON u.userId=c.assignedTo WHERE c.caseId=@case;
+SELECT n.actionType,n.noteText,n.createdAt,u.displayName FROM dbo.case_notes n
+LEFT JOIN dbo.users u ON u.userId=n.writtenBy WHERE n.caseId=@case ORDER BY n.createdAt,n.noteId;
+SELECT a.alertId,a.status,a.severity,a.summary,ac.accountNumber,ac.status AS accountStatus
+FROM dbo.alerts a JOIN dbo.accounts ac ON ac.accountId=a.accountId WHERE a.caseId=@case;
+
+-- Q-F13 Add a timeline note (rolled back).
+DECLARE @actor INT=5;
+BEGIN TRANSACTION;
+IF @case IS NOT NULL
+BEGIN
+    INSERT dbo.case_notes(caseId,writtenBy,actionType,noteText)
+    VALUES(@case,@actor,'Note',N'Reviewed the fictional transaction evidence.');
+    EXEC dbo.usp_WriteAudit @actor,'CaseNoteAdded','Case',@case;
+END;
+ROLLBACK;
+GO
+-- Q-F14 Close a case with a resolution and close all remaining alerts atomically (rolled back).
+DECLARE @actor INT=5,@case INT=(SELECT MIN(caseId) FROM dbo.compliance_cases WHERE status NOT IN('Closed','Cleared')),
+        @resolution NVARCHAR(1000)=N'Fictional transfer patterns were confirmed and evidence was reviewed.';
+BEGIN TRANSACTION;
+UPDATE dbo.compliance_cases SET status='Closed',closedAt=SYSDATETIME(),resolution=@resolution
+WHERE caseId=@case AND status NOT IN('Closed','Cleared') AND LEN(TRIM(@resolution))>=20;
+IF @@ROWCOUNT=1
+BEGIN
+    UPDATE dbo.alerts SET status='Closed',disposition='Suspicious',closedAt=SYSDATETIME(),closedBy=@actor
+    WHERE caseId=@case AND status<>'Closed';
+    INSERT dbo.case_notes(caseId,writtenBy,actionType,noteText) VALUES(@case,@actor,'StatusChange',@resolution);
+    EXEC dbo.usp_WriteAudit @actor,'CaseClosed','Case',@case;
+END;
+ROLLBACK;
+GO
+-- Q-F15 Freeze an active account linked to the analyst's open case (rolled back).
+DECLARE @actor INT=5,@case INT,@account INT;
+BEGIN TRANSACTION;
+SELECT TOP(1) @case=c.caseId,@account=a.accountId FROM dbo.compliance_cases c WITH(UPDLOCK,HOLDLOCK)
+JOIN dbo.alerts a ON a.caseId=c.caseId JOIN dbo.accounts ac ON ac.accountId=a.accountId
+WHERE c.assignedTo=@actor AND c.status NOT IN('Cleared','Closed') AND ac.status='Active' AND ac.isInternal=0
+ORDER BY c.caseId,a.alertId;
+UPDATE dbo.accounts SET status='Frozen' WHERE accountId=@account AND status='Active' AND isInternal=0;
+IF @@ROWCOUNT=1
+BEGIN
+    INSERT dbo.case_notes(caseId,writtenBy,actionType,noteText)
+    VALUES(@case,@actor,'AccountFrozen',CONCAT(N'Froze account ',@account,N' pending review of fictional activity.'));
+    EXEC dbo.usp_WriteAudit @actor,'AccountFrozen','Case',@case;
+END;
+ROLLBACK;
+GO

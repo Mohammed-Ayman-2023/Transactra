@@ -3,6 +3,7 @@
 @{ var alert = Model.Alert; }
 <partial name="_OversightNav" />
 <h1>Alert detail</h1>
+<div asp-validation-summary="All"></div>
 <div class="card mb-3">
     <h2>@Model.Rule.Name <span class="badge text-bg-secondary">@alert.Severity · @alert.Status</span></h2>
     <p>@alert.Customer · @alert.Account · @alert.Created.ToString("dd MMM yyyy HH:mm")</p>
@@ -19,7 +20,7 @@
 {
     <div class="row g-3"><div class="col-md">
         <form method="post" asp-action="Close" class="card" data-confirm="Close this alert as a false positive?">
-            <h2>Close as false positive</h2><div asp-validation-summary="All"></div>
+<h2>Close as false positive</h2>
             <input type="hidden" name="Id" value="@alert.Id">
             <label for="closeReason">Reason</label><textarea class="form-control" id="closeReason" name="Reason" minlength="10" maxlength="500" required></textarea>
             <div><button class="btn btn-primary mt-2">Close alert</button></div>
