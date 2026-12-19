@@ -1,6 +1,7 @@
 # Seed contract
 
 Run `00_reference.sql`, `02_onboarding_accounts.sql`, `03_transfers.sql`, then `04_compliance_audit.sql` after the database schema and shared routines.
+For isolated testing when `03_transfers.sql` is unavailable, run `tests/sql/scratch_planted_transfers.sql` instead (never run both transfer seeds against the same database).
 
 | Table | Fixed IDs |
 |---|---|

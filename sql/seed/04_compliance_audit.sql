@@ -31,14 +31,51 @@ SELECT s.caseNumber,s.title,s.status,s.priority,s.assignedTo,5,DATEADD(hour,(s.s
                    WHEN 8 THEN N'The linked fictional transfers supported the escalated pattern.' END
 FROM @cases s WHERE NOT EXISTS(SELECT 1 FROM dbo.compliance_cases c WHERE c.caseNumber=s.caseNumber);
 
--- Match on facts from the transfer seed. Join on IDs discovered from the actual data.
-DECLARE @candidates TABLE(slot INT PRIMARY KEY,ruleId TINYINT,accountId INT,transferId BIGINT,ended DATETIME2(0),started DATETIME2(0));
-;WITH posted AS (
+-- Match the official planted transfer patterns from #1 by exact referenceNo prefixes (never by assumed transferId).
+-- Additional matched posted transfers fill up to 30 alert slots; falls back safely if no transfers are present yet.
+DECLARE @candidates TABLE(slot INT PRIMARY KEY,ruleId TINYINT,accountId INT,transferId BIGINT,ended DATETIME2(0),started DATETIME2(0),isPlanted BIT);
+;WITH planted AS (
+    -- Official FAN_IN pattern: trigger on TRX-SEED-FANIN-5, target = destinationAccountId
+    SELECT 3 AS ruleId, t.destinationAccountId AS accountId, t.transferId, t.completedAt AS ended,
+           DATEADD(minute, -r.windowMinutes, t.completedAt) AS started, CAST(1 AS BIT) AS isPlanted, 1 AS ord
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='FAN_IN'
+    WHERE t.referenceNo = 'TRX-SEED-FANIN-5' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    -- Official VELOCITY pattern: trigger on TRX-SEED-VEL-5, target = sourceAccountId
+    SELECT 2 AS ruleId, t.sourceAccountId AS accountId, t.transferId, t.completedAt AS ended,
+           DATEADD(minute, -r.windowMinutes, t.completedAt) AS started, CAST(1 AS BIT) AS isPlanted, 2 AS ord
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='VELOCITY'
+    WHERE t.referenceNo = 'TRX-SEED-VEL-5' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    -- Official ROUND_AMOUNTS pattern: trigger on TRX-SEED-ROUND-3, target = sourceAccountId
+    SELECT 5 AS ruleId, t.sourceAccountId AS accountId, t.transferId, t.completedAt AS ended,
+           DATEADD(minute, -r.windowMinutes, t.completedAt) AS started, CAST(1 AS BIT) AS isPlanted, 3 AS ord
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='ROUND_AMOUNTS'
+    WHERE t.referenceNo = 'TRX-SEED-ROUND-3' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    -- Official LARGE_TRANSFER pattern: all TRX-SEED-LARGE-% transfers
+    SELECT 1 AS ruleId, t.sourceAccountId AS accountId, t.transferId, t.completedAt AS ended,
+           DATEADD(minute, -r.windowMinutes, t.completedAt) AS started, CAST(1 AS BIT) AS isPlanted, 4 AS ord
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='LARGE_TRANSFER'
+    WHERE t.referenceNo LIKE 'TRX-SEED-LARGE-%' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    -- Earlier FAN_IN / VELOCITY / ROUND_AMOUNTS planted rows for rich alert history if needed
+    SELECT 3, t.destinationAccountId, t.transferId, t.completedAt, DATEADD(minute, -r.windowMinutes, t.completedAt), CAST(1 AS BIT), 5
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='FAN_IN'
+    WHERE t.referenceNo LIKE 'TRX-SEED-FANIN-%' AND t.referenceNo <> 'TRX-SEED-FANIN-5' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    SELECT 2, t.sourceAccountId, t.transferId, t.completedAt, DATEADD(minute, -r.windowMinutes, t.completedAt), CAST(1 AS BIT), 6
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='VELOCITY'
+    WHERE t.referenceNo LIKE 'TRX-SEED-VEL-%' AND t.referenceNo <> 'TRX-SEED-VEL-5' AND t.status IN ('Completed','Reversed')
+    UNION ALL
+    SELECT 5, t.sourceAccountId, t.transferId, t.completedAt, DATEADD(minute, -r.windowMinutes, t.completedAt), CAST(1 AS BIT), 7
+    FROM dbo.transfers t JOIN dbo.fraud_rules r ON r.code='ROUND_AMOUNTS'
+    WHERE t.referenceNo LIKE 'TRX-SEED-ROUND-%' AND t.referenceNo <> 'TRX-SEED-ROUND-3' AND t.status IN ('Completed','Reversed')
+), posted AS (
     SELECT * FROM dbo.transfers WHERE transferType='Internal' AND status IN('Completed','Reversed')
-),
-matches AS (
+), extra_matches AS (
     SELECT r.ruleId,target.accountId,t.transferId,t.completedAt AS ended,
-           DATEADD(minute,-r.windowMinutes,t.completedAt) AS started
+           DATEADD(minute,-r.windowMinutes,t.completedAt) AS started, CAST(0 AS BIT) AS isPlanted, 10 AS ord
     FROM posted t CROSS JOIN dbo.fraud_rules r
     JOIN dbo.accounts source ON source.accountId=t.sourceAccountId
     CROSS APPLY (SELECT IIF(r.code='FAN_IN',t.destinationAccountId,t.sourceAccountId) AS accountId) target
@@ -50,7 +87,7 @@ matches AS (
           AND ((r.code='FAN_IN' AND x.destinationAccountId=t.destinationAccountId)
                OR (r.code<>'FAN_IN' AND x.sourceAccountId=t.sourceAccountId))
     ) activity
-    WHERE r.isActive=1 AND (
+    WHERE r.isActive=1 AND t.referenceNo NOT LIKE 'TRX-SEED-%' AND (
         (r.code='LARGE_TRANSFER' AND t.amount>=r.thresholdAmount)
         OR (r.code='VELOCITY' AND activity.activity>=r.thresholdCount)
         OR (r.code='FAN_IN' AND activity.senders>=r.thresholdCount)
@@ -58,12 +95,14 @@ matches AS (
             AND t.completedAt BETWEEN source.openedAt AND DATEADD(minute,r.windowMinutes,source.openedAt))
         OR (r.code='ROUND_AMOUNTS' AND t.amount%1000=0 AND activity.roundAmounts>=r.thresholdCount)
     )
-), numbered AS (
-    SELECT *,ROW_NUMBER() OVER(PARTITION BY ruleId ORDER BY ended,transferId) AS withinRule FROM matches
+), combined AS (
+    SELECT * FROM planted
+    UNION ALL
+    SELECT * FROM extra_matches
 )
 INSERT @candidates
-SELECT TOP(30) ROW_NUMBER() OVER(ORDER BY withinRule,ruleId),ruleId,accountId,transferId,ended,started
-FROM numbered ORDER BY withinRule,ruleId;
+SELECT TOP(30) ROW_NUMBER() OVER(ORDER BY ord, ruleId, ended, transferId), ruleId, accountId, transferId, ended, started, isPlanted
+FROM combined ORDER BY ord, ruleId, ended, transferId;
 
 DECLARE @slots TABLE(slot INT PRIMARY KEY, marker NVARCHAR(40), caseId INT NULL);
 INSERT @slots
