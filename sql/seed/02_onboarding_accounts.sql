@@ -8,10 +8,10 @@ BEGIN TRANSACTION;
 DECLARE @lock INT;
 EXEC @lock = sys.sp_getapplock @Resource='Transactra.Seed.Onboarding', @LockMode='Exclusive', @LockOwner='Transaction';
 IF @lock < 0 THROW 51100, 'Could not lock the onboarding seed.', 1;
-IF (SELECT COUNT(*) FROM dbo.users WHERE userId BETWEEN 9 AND 48) <> 40
-    OR NOT EXISTS (SELECT 1 FROM dbo.users WHERE userId = 2)
+IF NOT EXISTS (SELECT 1 FROM dbo.users WHERE userId = 2)
+    OR NOT EXISTS (SELECT 1 FROM dbo.roles WHERE roleId=1 AND name='Customer')
     OR (SELECT COUNT(*) FROM dbo.kyc_tiers WHERE tierId BETWEEN 1 AND 3) <> 3
-    THROW 51101, 'Run 00_reference and 01_access before this seed.', 1;
+    THROW 51101, 'Run 00_reference before this seed.', 1;
 DECLARE @entry INT, @listed NVARCHAR(100);
 SELECT TOP (1) @entry=entryId, @listed=fullName FROM dbo.watchlist_entries WHERE isActive=1 ORDER BY entryId;
 IF @entry IS NULL THROW 51102, 'Seed an active fictional watchlist entry first.', 1;
@@ -58,13 +58,30 @@ INSERT @people VALUES
     (38, N'Dalia Maher Selim', N'Alexandria'),
     (39, N'Farah Maher Selim', N'Aswan'),
     (40, @listed, N'Mansoura');
+DECLARE @demoHash NVARCHAR(512) = N'AQAAAAIAAYagAAAAEFaQ4bK4lcZOx7vacL+rzZV9+qV1cTw0pvmuHPEC8Yp8rF3ENvciiYPqq5LKv0U6pw==';
+DECLARE @customerUsers TABLE (userId INT PRIMARY KEY, displayName NVARCHAR(100));
+INSERT @customerUsers SELECT id+8,fullName FROM @people;
+INSERT @customerUsers VALUES (49,N'Mona Adel'),(50,N'Yassin Nabil'),(51,N'Sara Ashraf');
+
+SET IDENTITY_INSERT dbo.users ON;
+INSERT dbo.users(userId,email,displayName,passwordHash,failedLoginCount,lockoutEndAt)
+SELECT u.userId,CONCAT('customer',u.userId,'@transactra.local'),u.displayName,@demoHash,
+       IIF(u.userId=20,5,0),IIF(u.userId=20,DATEADD(minute,15,SYSUTCDATETIME()),NULL)
+FROM @customerUsers u WHERE NOT EXISTS(SELECT 1 FROM dbo.users WHERE userId=u.userId);
+SET IDENTITY_INSERT dbo.users OFF;
+
+INSERT dbo.user_roles(userId,roleId)
+SELECT u.userId,1 FROM @customerUsers u
+WHERE NOT EXISTS(SELECT 1 FROM dbo.user_roles WHERE userId=u.userId AND roleId=1);
+
 SET IDENTITY_INSERT dbo.customers ON;
 INSERT dbo.customers(customerId,userId,fullName,dateOfBirth,phone,city,identityRef,riskLevel,tierId,status)
 SELECT id,id+8,fullName,DATEADD(year,-IIF(id=38,17,22+id%27),@today),
        CONCAT('01',SUBSTRING('0125',1+id%4,1),RIGHT('00000000'+CAST(id AS VARCHAR(8)),8)),
        city,CONCAT('9999999999',RIGHT('0000'+CAST(id AS VARCHAR(4)),4)),
-       CASE WHEN id<=34 THEN CASE id%5 WHEN 0 THEN 'High' WHEN 1 THEN 'Low' ELSE 'Medium' END END,
-       CASE WHEN id<=34 THEN IIF(id%5=0,1,1+id%3) END,
+       CASE WHEN id BETWEEN 26 AND 34 AND id%5=0 THEN 'High'
+            WHEN id<=34 THEN IIF(id%2=0,'Medium','Low') END,
+       CASE WHEN id<=10 THEN 3 WHEN id<=25 THEN 2 WHEN id<=34 THEN 1 END,
        CASE WHEN id<=34 THEN 'Active' WHEN id<=37 THEN 'Pending' ELSE 'Rejected' END
 FROM @people p WHERE NOT EXISTS (SELECT 1 FROM dbo.customers WHERE customerId=p.id);
 SET IDENTITY_INSERT dbo.customers OFF;
