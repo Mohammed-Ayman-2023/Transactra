@@ -1,0 +1,444 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Users, roles and customers">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Users, roles and customers" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="user_roles (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="user_roles (roleId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="roles (roleId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="user_roles (assignedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="customers (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from4" value="customers (tierId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="300" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to4" value="kyc_tiers (tierId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="300" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from4" target="to4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="table0" value="users" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="380" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="table1" value="roles" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="435" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="table2" value="kyc_tiers" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="490" width="270" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Onboarding">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Onboarding" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="kyc_applications (customerId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="customers (customerId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="kyc_applications (reviewedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="kyc_applications (decidedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="kyc_documents (applicationId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="kyc_applications (applicationId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from4" value="screening_results (applicationId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="300" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to4" value="kyc_applications (applicationId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="300" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from4" target="to4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from5" value="screening_results (runBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="355" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to5" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="355" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from5" target="to5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from6" value="screening_results (entryId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="410" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to6" value="watchlist_entries (entryId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="410" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from6" target="to6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from7" value="screening_results (dispositionedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="465" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to7" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="465" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from7" target="to7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="table0" value="watchlist_entries" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="545" width="270" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Accounts and subtypes">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Accounts and subtypes" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="accounts (customerId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="customers (customerId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="checking_accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="savings_accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="wallet_accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="accounts (accountId, accountType)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Transfers and ledger">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Transfers and ledger" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="transfers (sourceAccountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="accounts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="transfers (destinationAccountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="accounts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="transfers (initiatedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="transfers (reversalOfId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from4" value="ledger_entries (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="300" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to4" value="transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="300" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from4" target="to4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from5" value="ledger_entries (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="355" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to5" value="accounts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="355" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from5" target="to5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from6" value="idempotency_records (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="410" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to6" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="410" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from6" target="to6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from7" value="idempotency_records (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="465" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to7" value="transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="465" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from7" target="to7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Fraud and compliance">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Fraud and compliance" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="compliance_cases (assignedTo)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="compliance_cases (openedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="alerts (ruleId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="fraud_rules (ruleId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="alerts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="accounts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from4" value="alerts (caseId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="300" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to4" value="compliance_cases (caseId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="300" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from4" target="to4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from5" value="alerts (closedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="355" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to5" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="355" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from5" target="to5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from6" value="alert_transfers (alertId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="410" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to6" value="alerts (alertId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="410" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from6" target="to6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from7" value="alert_transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="465" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to7" value="transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="465" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from7" target="to7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from8" value="case_notes (caseId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="520" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to8" value="compliance_cases (caseId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="520" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from8" target="to8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from9" value="case_notes (writtenBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="575" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to9" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="575" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from9" target="to9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="table0" value="fraud_rules" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="655" width="270" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Audit and reconciliation">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="caption" value="Audit and reconciliation" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="550" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="from0" value="audit_logs (performedBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to0" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="80" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from0" target="to0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from1" value="reconciliation_runs (runBy)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to1" value="users (userId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="135" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from1" target="to1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from2" value="reconciliation_exceptions (runId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to2" value="reconciliation_runs (runId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="190" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" style="endArrow=block;html=0;dashed=0" edge="1" parent="1" source="from2" target="to2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from3" value="reconciliation_exceptions (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="245" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to3" value="accounts (accountId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="245" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from3" target="to3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="from4" value="reconciliation_exceptions (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#DDEEF0;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="30" y="300" width="270" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="to4" value="transfers (transferId)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F1F6F7;strokeColor=#63858A;" vertex="1" parent="1">
+          <mxGeometry x="390" y="300" width="255" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" style="endArrow=block;html=0;dashed=1" edge="1" parent="1" source="from4" target="to4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
