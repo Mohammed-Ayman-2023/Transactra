@@ -1,50 +1,46 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
 using Transactra.Web.Models.Compliance;
-using Transactra.Web.SampleData;
 
 namespace Transactra.Web.Controllers;
 
-[Authorize(Roles = "ComplianceAnalyst")]
-public sealed class AlertsController : DemoController
+[Authorize(Roles = Roles.ComplianceAnalyst)]
+public sealed class AlertsController(Db db) : ScreenController
 {
-    private ComplianceSamples Data => Samples(ComplianceSamples.Create);
+    private readonly ComplianceRepository repository = new(db);
+    private int Actor => User.GetUserId();
 
-    public IActionResult Index(AlertFilter filter)
+    public async Task<IActionResult> Index(AlertFilter filter)
     {
-        var data = Data;
         ViewBag.Filter = filter;
-        ViewBag.Rules = data.Rules;
-        return View(data.Alerts.Where(a => (filter.Severity == null || a.Severity == filter.Severity)
-            && (filter.Rule == null || a.RuleId == filter.Rule)
-            && (filter.Status switch { "All" => true, null => a.Status != "Closed", _ => a.Status == filter.Status }))
-            .OrderByDescending(a => a.SeverityRank).ThenBy(a => a.Created).ToList());
+        ViewBag.Rules = await repository.GetRulesAsync();
+        return View(await repository.GetAlertsAsync(filter));
     }
 
-    public IActionResult Details(int id)
+    public async Task<IActionResult> Details(int id)
     {
-        var data = Data;
-        return data.Alerts.Find(a => a.Id == id) is { } alert ? Page(data, alert) : NotFound();
+        var detail = await repository.GetAlertDetailAsync(id);
+        return detail is null ? NotFound() : View(new AlertDetailViewModel(detail.Value.Alert, detail.Value.Rule, detail.Value.CaseNumber));
     }
 
     [HttpPost]
-    public IActionResult Close(CloseAlertForm form)
+    public async Task<IActionResult> Close(CloseAlertForm form)
     {
-        var data = Data;
-        var alert = data.Alerts.Find(a => a.Id == form.Id);
-        if (alert == null) return NotFound();
-        if (alert.Status == "Closed") return Conflict("This alert is already closed.");
-        if (!ModelState.IsValid) return Page(data, alert);
-        alert.Status = "Closed";
-        alert.Disposition = "FalsePositive";
-        alert.Reason = form.Reason.Trim();
-        Save(data);
-        Success("Closed the alert as a false positive.");
-        return RedirectToAction(nameof(Details), new { id = alert.Id });
-    }
+        var detail = await repository.GetAlertDetailAsync(form.Id);
+        if (detail is null) return NotFound();
+        if (!ModelState.IsValid)
+            return View("Details", new AlertDetailViewModel(detail.Value.Alert, detail.Value.Rule, detail.Value.CaseNumber));
 
-    private IActionResult Page(ComplianceSamples data, AlertRow alert) =>
-        View("Details", new AlertDetailViewModel(alert, data.Rules.Single(r => r.Id == alert.RuleId),
-            data.Cases.Find(c => c.Id == alert.CaseId)?.Number));
+        var result = await repository.DismissAlertAsync(Actor, form.Id, form.Reason.Trim());
+        if (!result.Ok)
+        {
+            ModelState.AddModelError(string.Empty, ResultMessages.For(result.Code));
+            return View("Details", new AlertDetailViewModel(detail.Value.Alert, detail.Value.Rule, detail.Value.CaseNumber));
+        }
+
+        TempData["Success"] = "Closed the alert as a false positive.";
+        return RedirectToAction(nameof(Details), new { id = form.Id });
+    }
 }

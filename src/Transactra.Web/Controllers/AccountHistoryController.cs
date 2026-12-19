@@ -1,27 +1,37 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
 using Transactra.Web.Models.Reports;
-using Transactra.Web.SampleData;
 
 namespace Transactra.Web.Controllers;
 
-[Authorize(Roles = "Administrator")]
-public sealed class AccountHistoryController : DemoController
+[Authorize(Roles = Roles.Administrator)]
+public sealed class AccountHistoryController(Db db) : ScreenController
 {
-    public IActionResult Index(BalanceAsOfForm filter)
+    private readonly ReportsRepository repository = new(db);
+    private int Actor => User.GetUserId();
+
+    public async Task<IActionResult> Index(BalanceAsOfForm filter)
     {
-        var account = filter.Account ?? ReportsSamples.AccountNumbers[1];
-        var asOf = filter.AsOf ?? Display.Today;
-        var from = filter.From ?? Display.Today.AddDays(-6);
-        var to = filter.To ?? Display.Today;
-        if (from > to) ProblemWith("The statement start date must be on or before the end date.");
-        if (!ReportsSamples.AccountNumbers.Contains(account)) ProblemWith("Choose an account from the list.");
+        var accounts = (await repository.GetAccountNumbersAsync()).ToArray();
+        var account = filter.Account ?? (accounts.Length > 1 ? accounts[1] : accounts.FirstOrDefault() ?? "");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var asOf = filter.AsOf ?? today;
+        var from = filter.From ?? today.AddDays(-29);
+        var to = filter.To ?? today;
+
+        if (from > to) ModelState.AddModelError(string.Empty, "The statement start date must be on or before the end date.");
+        if (!accounts.Contains(account)) ModelState.AddModelError(string.Empty, "Choose an account from the list.");
         if (!ModelState.IsValid)
-            return View(new AccountHistoryPage(filter, ReportsSamples.AccountNumbers, null, []));
-        var ledger = Samples(ReportsSamples.Create).Statement(account);
-        var balance = ledger.LastOrDefault(r => DateOnly.FromDateTime(r.When) <= asOf)?.BalanceAfter ?? 0;
-        var rows = ledger.Where(r => DateOnly.FromDateTime(r.When) >= from && DateOnly.FromDateTime(r.When) <= to);
-        return View(new AccountHistoryPage(new(account, asOf, from, to), ReportsSamples.AccountNumbers, balance, rows.ToList()));
+            return View(new AccountHistoryPage(filter, accounts, null, []));
+
+        var accountId = await repository.GetAccountIdByNumberAsync(account);
+        if (accountId is null)
+            return View(new AccountHistoryPage(filter, accounts, null, []));
+
+        var balance = await repository.GetBalanceAsOfAsync(Actor, accountId.Value, asOf);
+        var rows = await repository.GetStatementAsync(Actor, accountId.Value, from, to);
+        return View(new AccountHistoryPage(new(account, asOf, from, to), accounts, balance, rows));
     }
 }

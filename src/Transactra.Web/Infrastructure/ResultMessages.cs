@@ -30,6 +30,20 @@ public static class ResultMessages
         "IDEMPOTENCY_MISMATCH" => "This request key was already used for different details.",
         "NOT_FOUND" => "The requested record was not found.",
         "FORBIDDEN" => "Your role is not permitted to make this change.",
+        "INVALID_ACTION" => "That action is not supported.",
+        "INVALID_ROLES" => "Select one or more valid staff roles. Customer cannot be mixed with staff roles.",
+        "INVALID_INPUT" => "Check all required fields and try again.",
+        "EMAIL_EXISTS" => "That email address is already registered.",
+        "SELF_DEMOTION" => "You cannot remove your own Administrator role.",
+        "SELF_DEACTIVATION" => "You cannot deactivate your own account.",
+        "LAST_ADMIN" => "Keep at least one active administrator.",
+        "LOCK_TIMEOUT" => "Another change is currently in progress. Try again shortly.",
+        "ALREADY_CLOSED" => "This alert is already closed.",
+        "ALERT_UNAVAILABLE" => "Choose an unassigned open alert.",
+        "CASE_CLOSED" => "This case already has a final decision.",
+        "INVALID_ASSIGNEE" => "Choose an active compliance analyst or administrator.",
+        "ACCOUNT_NOT_LINKED" => "Select an account linked to this case.",
+        "ALREADY_RUNNING" => "A reconciliation run is already in progress.",
         _ => "The change could not be saved. Check the details and try again."
     };
 }
