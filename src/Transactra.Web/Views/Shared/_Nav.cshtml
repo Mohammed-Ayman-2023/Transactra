@@ -1,0 +1,32 @@
+@inject IWebHostEnvironment Environment
+<nav class="container d-flex align-items-center flex-wrap gap-3 py-3" aria-label="Main menu">
+    <a class="brand me-auto" href="/">Transactra</a>
+    @if (User.IsInRole("Customer"))
+    {
+        <a href="/Application">Application</a><a href="/MyAccounts">My accounts</a>
+        <a href="/Transfers/Send">Send money</a><a href="/Transfers/History">Transfer history</a>
+    }
+    @if (User.IsInRole("OperationsOfficer"))
+    {
+        <a href="/Onboarding/Queue">Review queue</a><a href="/Customers/Search">Customers</a>
+        <a href="/Customers/Deposit">Record deposit</a><a href="/Reports">Reports</a>
+    }
+    @if (User.IsInRole("ComplianceAnalyst"))
+    {
+        <a href="/Alerts">Alerts</a><a href="/Cases">Cases</a><a href="/Audit">Audit history</a><a href="/Reports">Reports</a>
+    }
+    @if (User.IsInRole("Administrator"))
+    {
+        <a href="/Reports/Dashboard">Dashboard</a><a href="/Users">Users and roles</a><a href="/FraudRules">Fraud rules</a>
+        <a href="/Tiers">Tiers &amp; limits</a><a href="/Reconciliation">Reconciliation</a><a href="/AccountHistory">Account history</a>
+        <a href="/Reversals">Reverse transfer</a><a href="/DemoData">Demo data</a>
+        @if (!User.IsInRole("ComplianceAnalyst")) { <a href="/Audit">Audit history</a><a href="/Reports">Reports</a> }
+    }
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a href="/Account/ChangePassword">Change password</a>
+        <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-outline-secondary btn-sm">Log out</button></form>
+    }
+    else { <a href="/Account/Login">Log in</a><a href="/Account/Register">Sign up</a> }
+    @if (Environment.IsDevelopment()) { <a href="/Dev">Demo personas</a> }
+</nav>
