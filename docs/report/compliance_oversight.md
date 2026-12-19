@@ -145,3 +145,50 @@ The database scripts and the browser demo are exercised independently. Q-R02 use
 - `src/Transactra.Web/wwwroot/js/oversight-charts.js`
 - `src/Transactra.Web/wwwroot/lib/chartjs/chart.umd.min.js`
 - `src/Transactra.Web/wwwroot/lib/chartjs/LICENSE.md`
+
+## Phase 2 implementation and verification summary (#31–#36, #40, #20)
+
+All SQL procedures, reporting views, C# repositories, and MVC controller wirings are implemented and verified against an isolated LocalDB database (`TransactraComplianceVerify` on `(localdb)\TransactraP1Review`).
+
+### Added / updated deliverables
+- **Phase 1 fixes**:
+  - `tests/sql/scratch_planted_transfers.sql`: Test-only fixture containing all 19 official `TRX-SEED-%` planted transfers from #1, 18 funding deposits, 20 ordinary internal transfers, 3 rejected transfers, and 1 eligible `NEW_ACCOUNT_LARGE` fixture (`TRX-SCRATCH-NEW-1`). Kept out of the default seed order.
+  - `sql/seed/04_compliance_audit.sql`: Matches planted transfers by exact `referenceNo` prefixes (`TRX-SEED-FANIN-%`, `TRX-SEED-VEL-%`, `TRX-SEED-LARGE-%`, `TRX-SEED-ROUND-%`), joins discovered transfer IDs into `alert_transfers`, and preserves the replay-safe no-transfer fallback.
+  - `sql/queries/10_users_queries.sql` (Q-A07–Q-A12), `sql/queries/50_compliance_queries.sql` (Q-F01–Q-F15), `sql/queries/60_reporting_queries.sql` (Q-R01–Q-R17): Every block is now independently runnable (`GO`-separated) with its own `DECLARE`s, header metadata, rolled-back write examples, masked customer names (`dbo.fn_MaskName` in Q-F07), duplicate open alert suppression (Q-F06), top 5 rejection codes (Q-R04), alerts per 100 completed internal transfers (Q-R05), and opening/entries/closing statement balances (Q-R17).
+- **Phase 2 SQL & views**:
+  - `sql/procedures/10_users.sql`: `dbo.usp_ManageUser` (`Create`, `SetRoles`, `Activate`, `Deactivate`, `Unlock`)
+  - `sql/procedures/50_compliance.sql`: `dbo.usp_EvaluateFraudRules` (preserves stub signature & caller-owned transaction), `dbo.usp_UpdateFraudRule`, `dbo.usp_DismissAlert`, `dbo.usp_CreateCase`, `dbo.usp_UpdateCase`, `dbo.usp_AddCaseNote`, `dbo.usp_FreezeCaseAccount`
+  - `sql/views/reporting_views.sql`: All 7 reporting views granted `SELECT` to `app_web`
+  - `sql/procedures/60_reporting.sql`: `dbo.vw_AuditSearch`, `dbo.usp_RunReconciliation` (SNAPSHOT isolation, single-run applock), `dbo.usp_GetBalanceAsOf`, `dbo.usp_GetStatement`
+- **Phase 2 C# repositories & wired controllers**:
+  - `Data/UsersRepository.cs` -> `UsersController` (live `IPasswordHasher<object>` temp password shown once)
+  - `Data/ComplianceRepository.cs` -> `FraudRulesController`, `AlertsController`, `CasesController`
+  - `Data/ReportsRepository.cs` -> `ReportsController`, `ReconciliationController`, `AccountHistoryController`, `AuditController`
+  - `Infrastructure/ResultMessages.cs`: Added user-friendly messages for new SQL result codes (shared file, additive only).
+
+### Verified test results
+- `dotnet build Transactra.sln`: **Succeeded (0 warnings, 0 errors)**.
+- Identity password hash check (`PasswordHasher<object>.VerifyHashedPassword`): **Success** (plain credential omitted from repo/report).
+- Seed install + replay (`00_reference.sql`, `02_onboarding_accounts.sql`, `tests/sql/scratch_planted_transfers.sql`, `04_compliance_audit.sql`, replayed `00` and `04`): **Passed** with exact counts:
+  - `roles`: 4, `kyc_tiers`: 3, `fraud_rules`: 5, `watchlist_entries`: 12 (11 active, 1 inactive), staff users 1–8: 8, customer users 9–51: 43
+  - `transfers`: 61 (19 official `TRX-SEED-%`), `ledger_entries`: 116
+  - `alerts`: 30 (15 New, 6 UnderReview with case, 9 Closed), `alert_transfers`: 44 (**42 linked to planted `TRX-SEED-%` transfers, covering all 19 reference numbers**)
+  - `compliance_cases`: 8 (2 Open, 3 InReview, 1 Escalated, 1 Cleared, 1 Closed), `case_notes`: 32, `audit_logs`: 91 (valid JSON), `reconciliation_runs`: 3 (2 Pass, 1 Exceptions), `reconciliation_exceptions`: 1
+- Query catalog files (`10_users_queries.sql`, `50_compliance_queries.sql`, `60_reporting_queries.sql`): **Ran twice end-to-end with 0 errors**.
+- Automated SQL test suite (`tests/sql/compliance_tests.sql`): **34 / 34 PASS, 0 FAIL**.
+- ERD alignment review (#43): All 24 table names in `docs/README.md` match `sql/schema/02_tables.sql` 1-for-1. Ammar must approve #43 directly on GitHub.
+
+### Queue order note
+- `sql/queries/50_compliance_queries.sql` Q-F07 orders `a.createdAt DESC, severity, alertId DESC` (newest & most severe first, as requested in #40).
+- `Data/ComplianceRepository.cs` `GetAlertsAsync` orders `severity, a.createdAt DESC, a.alertId DESC` to match the existing Alert Queue triage UI contract (#16).
+
+### Pending human / external verification items
+- **Demo video (#36)**: ~90-second screen recording of the running app (fan-in alert -> case -> note & close -> admin dashboard & reports -> reconciliation -> past-date balance) still needs to be recorded by Ammar.
+- **Query screenshots (#40)**: Fresh SSMS result screenshots for `Q-A07`, `Q-F07`, `Q-R03`, and `Q-R11` can be captured by Ammar in SSMS for Phase 1 submission (#21).
+- **Excel check (#34)**: Microsoft Excel desktop was not invoked directly; CSV format uses UTF-8, quoted cells, and formula-prefix neutralization (`=`, `+`, `-`, `@`).
+- **Real transfer integration (#23–#24)**: Mohammed's `usp_TransferFunds` and `03_transfers.sql` are not yet on this branch; `usp_EvaluateFraudRules` preserves the exact stub signature so it integrates cleanly when merged.
+
+### Ammar's workload row
+| Member | Area | Phase 1 | Phase 2 | Status |
+|---|---|---|---|---|
+| Ammar Khaled Mostafa (`ammar-khater`) | Users admin, Fraud & compliance, Reporting, Reconciliation, History & Audit | #4, #20, #40 | #15–#19, #31–#35, #36 | Code & SQL verified locally (34/34 SQL tests, 0 build errors); demo video & SSMS query screenshots pending |
