@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using Transactra.Web.Infrastructure;
 
 namespace Transactra.Web.Controllers;
 public class DevController(IWebHostEnvironment environment) : Controller
@@ -17,9 +15,8 @@ public class DevController(IWebHostEnvironment environment) : Controller
     [HttpPost] public async Task<IActionResult> Select(int id)
     {
         if (!environment.IsDevelopment() || !Personas.TryGetValue(id,out var person)) return NotFound();
-        var claims = new List<Claim> {new(ClaimTypes.NameIdentifier,id.ToString()),new(ClaimTypes.Name,person.Name),new(ClaimTypes.Role,person.Role)};
-        if(id==7) claims.Add(new(ClaimTypes.Role,"ComplianceAnalyst"));
-        await HttpContext.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(claims,CookieAuthenticationDefaults.AuthenticationScheme)));
-        return LocalRedirect(person.Role switch {"Administrator"=>"/Tiers","OperationsOfficer"=>"/Onboarding/Queue","Customer" when id==9=>"/MyAccounts","Customer"=>"/Application",_=>"/"});
+        string[] roles = id == 7 ? [Roles.Administrator, Roles.ComplianceAnalyst] : [person.Role];
+        await SignInHelper.SignInAsync(HttpContext, id, person.Name, id == 1 ? "admin@transactra.local" : $"persona{id}@transactra.local", roles);
+        return LocalRedirect(person.Role switch { Roles.Administrator => "/Reports/Dashboard", Roles.ComplianceAnalyst => "/Alerts", Roles.OperationsOfficer => "/Onboarding/Queue", Roles.Customer when id == 9 => "/MyAccounts", _ => "/Application" });
     }
 }
