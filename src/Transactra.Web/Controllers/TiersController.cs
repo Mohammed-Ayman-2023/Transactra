@@ -1,38 +1,45 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Transactra.Web.Models.Accounts;
+using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
-using Transactra.Web.SampleData;
+using Transactra.Web.Models.Accounts;
+
 namespace Transactra.Web.Controllers;
 
-[Authorize(Roles = "Administrator")]
-public class TiersController : DemoController
+[Authorize(Roles = Roles.Administrator)]
+public sealed class TiersController(Db db) : ScreenController
 {
-    private IActionResult TierPage()
-    {
-        var data = Samples(AccountsSamples.Create);
-        return View("Index", new TiersViewModel(data.Tiers, data.Customers(Samples(OnboardingSamples.Create)).Where(c => c.Status == "Active").ToList()));
-    }
-    public IActionResult Index() => TierPage();
+    private readonly AccountsRepository repository = new(db);
+    private int Actor => User.GetUserId();
+    public Task<IActionResult> Index() => TierPage();
+
     [HttpPost]
-    public IActionResult Edit(TierEditForm form)
+    public async Task<IActionResult> Edit(TierEditForm form)
     {
-        var data = Samples(AccountsSamples.Create);
-        if (form.Single > form.Daily || form.Single != decimal.Round(form.Single, 2) || form.Daily != decimal.Round(form.Daily, 2))
-            ProblemWith("Use two decimal places or fewer and a single limit no higher than the daily limit.");
-        if (data.Tiers.Any(t => t.Id < form.TierId && (t.Single > form.Single || t.Daily > form.Daily) ||
-            t.Id > form.TierId && (t.Single < form.Single || t.Daily < form.Daily))) ProblemWith("Limits must increase or stay equal across tiers.");
-        if (!ModelState.IsValid) return TierPage();
-        data.Tiers[form.TierId - 1] = new(form.TierId, form.Single, form.Daily); Save(data);
-        Success($"Updated Tier {form.TierId} limits."); return RedirectToAction("Index");
+        if (form.Single != decimal.Round(form.Single, 2) || form.Daily != decimal.Round(form.Daily, 2))
+            ModelState.AddModelError("", "Use at most two decimal places.");
+        if (!ModelState.IsValid) return await TierPage();
+        return await Complete(await repository.UpdateTierAsync(Actor, form), $"Updated Tier {form.TierId}.");
     }
+
     [HttpPost]
-    public IActionResult ChangeCustomerTier(ChangeCustomerTierForm form)
+    public async Task<IActionResult> ChangeCustomerTier(ChangeCustomerTierForm form)
     {
-        var data = Samples(OnboardingSamples.Create);
-        var a = data.Applications.Find(a => a.Id == form.CustomerId && a.Status == "Approved");
-        if (a == null || a.RiskLevel == "High" && form.TierId != 1) ProblemWith("Choose an active customer. High risk must stay on Tier 1.");
-        if (!ModelState.IsValid) return TierPage();
-        a!.TierId = form.TierId; Save(data); Success($"{a.Form.FullName} moved to Tier {form.TierId}."); return RedirectToAction("Index");
+        if (!ModelState.IsValid) return await TierPage();
+        return await Complete(await repository.ChangeTierAsync(Actor, form), "Customer tier updated.");
     }
+
+    private async Task<IActionResult> Complete(ProcResult result, string message)
+    {
+        if (!result.Ok)
+        {
+            ModelState.AddModelError("", ResultMessages.For(result.Code));
+            return await TierPage();
+        }
+        Success(message);
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<IActionResult> TierPage() => View("Index", new TiersViewModel(await repository.TiersAsync(Actor),
+        (await repository.SearchAsync(Actor)).Where(c => c.Status == "Active").ToList()));
 }

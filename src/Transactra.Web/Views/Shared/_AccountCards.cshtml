@@ -2,9 +2,10 @@
 @if(Model.Accounts.Count==0){<p>No accounts have been opened yet.</p>}
 <div class="row g-3">@foreach(var a in Model.Accounts){<section class="col-lg-6"><div class="card h-100"><h2>@a.Type <span class="badge text-bg-secondary">@a.Status</span></h2><p>@a.Number</p>
 <table class="table table-sm"><tbody>
-@foreach(var item in new[]{("Balance",a.Balance),("Available balance",a.Available),("Single transfer limit",Model.SingleLimit),("Daily limit",Model.DailyLimit),("Remaining today",Math.Max(0,Model.DailyLimit-a.UsedToday))}){<tr><th>@item.Item1</th><td class="money">@Display.Money(item.Item2)</td></tr>}
+@foreach(var item in new[]{("Balance",a.Balance),("Available balance",a.Available),("Single transfer limit",Model.SingleLimit),("Daily limit",Model.DailyLimit),("Remaining today",a.RemainingToday ?? Math.Max(0,Model.DailyLimit-a.UsedToday))}){<tr><th>@item.Item1</th><td class="money">@Display.Money(item.Item2)</td></tr>}
 @if(a.Type=="Checking"){<tr><th>Overdraft limit</th><td class="money">@Display.Money(a.Overdraft)</td></tr>}
 @if(a.Type=="Wallet"){<tr><th>Wallet maximum</th><td class="money">@Display.Money(a.WalletMax)</td></tr>}</tbody></table>
 @if(a.Type=="Savings"){<p>@a.Interest · @a.WithdrawalsLeft withdrawals left this month</p>}
 <h2>Last five transfers</h2>@if(a.Activity.Count==0){<p>No transfers yet.</p>}else{<table class="table table-sm">@foreach(var t in a.Activity.OrderByDescending(t=>t.When).Take(5)){<tr><td>@t.Description<small class="d-block">@t.When.ToString("dd MMM") · @t.Reference</small></td><td class="money">@(t.Outgoing?"−":"+")@Display.Money(t.Amount)</td></tr>}</table>}
+@if(User.IsInRole("Customer")){<a asp-controller="MyAccounts" asp-action="History" asp-route-number="@a.Number">View transfer history</a>}
 @if(User.IsInRole("OperationsOfficer") && a.Status!="Closed"){<a asp-controller="Customers" asp-action="ChangeStatus" asp-route-number="@a.Number">Change account status</a>}</div></section>}</div>

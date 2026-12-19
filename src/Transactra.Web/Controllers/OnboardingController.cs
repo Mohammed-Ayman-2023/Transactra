@@ -1,85 +1,94 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
 using Transactra.Web.Models.Onboarding;
-using Transactra.Web.SampleData;
 
 namespace Transactra.Web.Controllers;
-[Authorize(Roles="OperationsOfficer")]
-public class OnboardingController : DemoController
+
+[Authorize(Roles = Roles.OperationsOfficer)]
+public sealed class OnboardingController(Db db) : ScreenController
 {
-    private OnboardingSamples Data => Samples(OnboardingSamples.Create);
-    private static bool Pending(ApplicationStatusViewModel a) => a.Status is "Submitted" or "UnderReview";
-    private bool Assigned(ApplicationStatusViewModel? a) => a?.Status=="UnderReview" && a.Reviewer==Actor;
-    private static IEnumerable<ScreeningResultRow> Current(ApplicationStatusViewModel a) => a.Screening.Where(s=>s.Revision==a.Revision);
-    private static void Screen(ApplicationStatusViewModel a)
+    private readonly OnboardingRepository repository = new(db);
+    private int Actor => User.GetUserId();
+    private bool Assigned(ApplicationStatusViewModel? app) => app?.Status == "UnderReview" && app.Reviewer == Actor;
+
+    public async Task<IActionResult> Queue(QueueFilter filter)
     {
-        if(Current(a).Any()) return;
-        const string listed="Hani Adel Mansour";
-        var tokens=a.Form.FullName.ToUpperInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        bool match=tokens.Intersect(listed.ToUpperInvariant().Split(' ')).Count()>=2;
-        a.Screening.Add(match ? new(a.Revision,"PossibleMatch",listed,"Mock Sanctions List A","Two shared name tokens") : new(a.Revision,"Clear"));
+        ViewBag.Filter = filter;
+        return View((await repository.QueueAsync(Actor)).Where(row =>
+        {
+            var app = row.Application;
+            var submitted = DateOnly.FromDateTime(app.Submitted);
+            return (filter.Status == null || filter.Status == app.Status)
+                && (!filter.Mine || app.Reviewer == Actor)
+                && (filter.From == null || submitted >= filter.From)
+                && (filter.To == null || submitted <= filter.To);
+        }).ToList());
     }
-    public IActionResult Queue(QueueFilter filter)
+
+    private IActionResult Detail(ApplicationStatusViewModel app)
     {
-        ViewBag.Filter=filter;
-        var rows=Data.Applications.Where(a=>Pending(a) && (filter.Status==null || filter.Status==a.Status)
-            && (!filter.Mine || a.Reviewer==Actor) && (filter.From==null || DateOnly.FromDateTime(a.Submitted)>=filter.From)
-            && (filter.To==null || DateOnly.FromDateTime(a.Submitted)<=filter.To)).OrderBy(a=>a.Submitted);
-        return View(rows.Select(a=>new QueueRow(a,Current(a).FirstOrDefault() is {} s ? s.Disposition??s.Outcome : "Not run")).ToList());
+        var dob = app.Form.DateOfBirth!.Value;
+        var age = Display.Today.Year - dob.Year;
+        return View("Details", new ApplicationDetailViewModel(app, age - (dob.AddYears(age) > Display.Today ? 1 : 0)));
     }
-    private IActionResult Detail(ApplicationStatusViewModel a)
+
+    public async Task<IActionResult> Details(int id) =>
+        await repository.GetAsync(Actor, id, true) is { } app ? Detail(app) : NotFound();
+
+    [HttpPost] public async Task<IActionResult> Review(int id) =>
+        Reviewed(id, await repository.ReviewAsync(Actor, id), "Application assigned for review.");
+
+    [HttpPost] public async Task<IActionResult> RunScreening(int id) =>
+        Reviewed(id, await repository.ScreenAsync(Actor, id), "Screening results saved.");
+
+    [HttpPost]
+    public async Task<IActionResult> Disposition(DispositionForm form)
     {
-        var dob=a.Form.DateOfBirth!.Value;
-        int years=Display.Today.Year-dob.Year;
-        return View("Details",new ApplicationDetailViewModel(a,years-(dob.AddYears(years)>Display.Today?1:0)));
+        var app = await repository.GetAsync(Actor, form.Id, true);
+        if (app == null) return NotFound();
+        if (!Assigned(app) || app.Revision != form.Revision ||
+            !app.Screening.Any(s => s.ScreeningId == form.ScreeningId && s.Revision == app.Revision))
+            return Conflict("Reload the application.");
+        return ModelState.IsValid
+            ? Reviewed(form.Id, await repository.DispositionAsync(Actor, form), "Match disposition saved.")
+            : Detail(app);
     }
-    public IActionResult Details(int id) => Data.Applications.Find(a=>a.Id==id) is {} a ? Detail(a) : NotFound();
-    [HttpPost] public IActionResult Review(int id)
+
+    public async Task<IActionResult> Decide(int id)
     {
-        var data=Data; var a=data.Applications.Find(a=>a.Id==id);
-        if(a==null || !Pending(a)) return Conflict();
-        a.Reviewer=Actor; a.Status="UnderReview"; a.Timeline.Add(new("Under review",Display.Now)); Save(data);
-        return RedirectToAction("Details",new{id});
+        var app = await repository.GetAsync(Actor, id, true);
+        if (app == null) return NotFound();
+        if (!Assigned(app)) return RedirectToAction(nameof(Details), new { id });
+        ViewBag.App = app;
+        return View(new DecisionForm { Id = id, Revision = app.Revision });
     }
-    [HttpPost] public IActionResult RunScreening(int id)
+
+    [HttpPost]
+    public async Task<IActionResult> Decide(int id, DecisionForm form)
     {
-        var data=Data; var a=data.Applications.Find(a=>a.Id==id);
-        if(a==null || !Assigned(a)) return Conflict();
-        Screen(a); Save(data); return RedirectToAction("Details",new{id});
+        var app = await repository.GetAsync(Actor, id, true);
+        if (app == null) return NotFound();
+        if (!Assigned(app) || form.Revision != app.Revision) return Conflict("Reload the application.");
+        if (ModelState.IsValid)
+        {
+            var result = await repository.DecideAsync(Actor, id, form);
+            if (result.Ok)
+            {
+                Success("Application decision saved.");
+                return RedirectToAction(nameof(Queue));
+            }
+            ModelState.AddModelError("", ResultMessages.For(result.Code));
+        }
+        ViewBag.App = app;
+        return View(form);
     }
-    [HttpPost] public IActionResult Disposition(DispositionForm form)
+
+    private IActionResult Reviewed(int id, ProcResult result, string message)
     {
-        var data=Data; var a=data.Applications.Find(a=>a.Id==form.Id);
-        if(a==null || !Assigned(a) || form.Revision!=a.Revision) return Conflict();
-        var s=Current(a).SingleOrDefault(s=>s.Outcome=="PossibleMatch" && s.Disposition==null);
-        if(s==null) return Conflict("No open match.");
-        if(!ModelState.IsValid) return Detail(a);
-        s.Disposition=form.Disposition; s.Reason=form.Reason.Trim(); Save(data);
-        return RedirectToAction("Details",new{id=a.Id});
-    }
-    public IActionResult Decide(int id)
-    {
-        var a=Data.Applications.Find(a=>a.Id==id);
-        if(a==null) return NotFound();
-        if(!Assigned(a)) return RedirectToAction("Details",new{id});
-        ViewBag.App=a; return View(new DecisionForm{Id=id,Revision=a.Revision});
-    }
-    [HttpPost] public IActionResult Decide(int id,DecisionForm form)
-    {
-        var data=Data; var a=data.Applications.Find(a=>a.Id==id);
-        if(a==null || !Assigned(a) || a.Revision!=form.Revision) return Conflict("Reload the application.");
-        Screen(a); Save(data);
-        if(Current(a).Any(s=>s.Outcome=="PossibleMatch" && s.Disposition==null)) ProblemWith("Resolve the open match first.");
-        if(Current(a).Any(s=>s.Disposition=="TrueMatch") && form.Decision!="Reject") ProblemWith("A true match requires rejection.");
-        if(form.Decision=="Approve" && (form.TierId==null || form.RiskLevel==null || form.RiskLevel=="High" && form.TierId!=1))
-            ProblemWith("Choose a risk level and tier. High risk requires Tier 1.");
-        if(form.Decision=="Approve" && !a.Form.Documents.Any(d=>(d.DocumentType is "Passport" or "NationalID") && d.ExpiryDate>Display.Today))
-            ProblemWith("Approval requires an unexpired identity document.");
-        if(!ModelState.IsValid){ViewBag.App=a;return View(form);}
-        a.Status=form.Decision switch {"Approve"=>"Approved","Reject"=>"Rejected",_=>"Returned"};
-        a.Reason=form.Reason.Trim(); a.RiskLevel=form.Decision=="Approve"?form.RiskLevel:null; a.TierId=form.Decision=="Approve"?form.TierId:null;
-        a.Timeline.Add(new(a.Status,Display.Now)); Save(data); Success($"{a.Reference} is now {a.Status}.");
-        return RedirectToAction("Queue");
+        if (result.Ok) Success(message);
+        else ErrorFor(result.Code);
+        return RedirectToAction(nameof(Details), new { id });
     }
 }
