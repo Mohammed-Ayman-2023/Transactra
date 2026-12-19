@@ -51,7 +51,9 @@ SELECT CAST(c.openedAt AS DATE) AS [day],
        COALESCE(u.displayName, N'Unassigned') AS analyst,
        COUNT(*) AS cases,
        AVG(CASE WHEN c.closedAt IS NOT NULL
-                THEN DATEDIFF(hour, c.openedAt, c.closedAt) / 24.0 END) AS avgDaysToResolve
+                THEN DATEDIFF(hour, c.openedAt, c.closedAt) / 24.0 END) AS avgDaysToResolve,
+       SUM(DATEDIFF_BIG(hour, c.openedAt, c.closedAt)) AS resolvedHours,
+       COUNT(c.closedAt) AS resolvedCases
 FROM dbo.compliance_cases c
 LEFT JOIN dbo.users u ON u.userId = c.assignedTo
 GROUP BY CAST(c.openedAt AS DATE), c.status, u.displayName;
@@ -73,7 +75,9 @@ SELECT CAST(ka.submittedAt AS DATE) AS [day],
        ka.status,
        COUNT(*) AS applications,
        AVG(CASE WHEN ka.decidedAt IS NOT NULL
-                THEN DATEDIFF(minute, ka.submittedAt, ka.decidedAt) / 60.0 END) AS avgDecisionHours
+                THEN DATEDIFF(minute, ka.submittedAt, ka.decidedAt) / 60.0 END) AS avgDecisionHours,
+       SUM(DATEDIFF_BIG(minute, ka.submittedAt, ka.decidedAt)) AS decisionMinutes,
+       COUNT(ka.decidedAt) AS decidedApplications
 FROM dbo.kyc_applications ka
 GROUP BY CAST(ka.submittedAt AS DATE), ka.status;
 GO

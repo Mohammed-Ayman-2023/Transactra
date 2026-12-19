@@ -773,8 +773,8 @@ BEGIN
     BEGIN TRY
         IF @ownTran = 1 BEGIN TRANSACTION;
 
-        DECLARE @CaseNumber VARCHAR(15), @CaseStatus VARCHAR(10);
-        SELECT @CaseNumber = caseNumber, @CaseStatus = status
+        DECLARE @CaseNumber VARCHAR(15), @CaseStatus VARCHAR(10), @AssignedTo INT;
+        SELECT @CaseNumber = caseNumber, @CaseStatus = status, @AssignedTo = assignedTo
         FROM dbo.compliance_cases WITH (UPDLOCK, HOLDLOCK)
         WHERE caseId = @CaseId;
 
@@ -782,6 +782,13 @@ BEGIN
         BEGIN
             IF @ownTran = 1 ROLLBACK TRANSACTION;
             SET @ResultCode = 'NOT_FOUND';
+            RETURN;
+        END;
+
+        IF @AssignedTo IS NULL OR @AssignedTo <> @ActorUserId
+        BEGIN
+            IF @ownTran = 1 ROLLBACK TRANSACTION;
+            SET @ResultCode = 'FORBIDDEN';
             RETURN;
         END;
 
@@ -835,5 +842,158 @@ BEGIN
         SET @ResultCode = 'UNEXPECTED_ERROR';
         THROW;
     END CATCH;
+END;
+GO
+
+-- Read queries used by the MVC repository under app_web.
+CREATE OR ALTER PROCEDURE dbo.usp_ListFraudRules
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ruleId, code, name, description, severity, windowMinutes, thresholdCount, thresholdAmount, isActive
+    FROM dbo.fraud_rules
+    ORDER BY ruleId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CountRecentAlertsByRule
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT ruleId, COUNT(*) AS cnt
+    FROM dbo.alerts
+    WHERE createdAt >= DATEADD(day, -30, SYSUTCDATETIME())
+    GROUP BY ruleId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListComplianceAlerts
+    @Severity VARCHAR(6),
+    @RuleId TINYINT,
+    @Status VARCHAR(11)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
+           ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal') AS customerName,
+           a.createdAt, a.caseId, a.disposition
+    FROM dbo.alerts a
+    JOIN dbo.accounts ac ON ac.accountId = a.accountId
+    LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
+    WHERE (@Severity IS NULL OR a.severity = @Severity)
+      AND (@RuleId IS NULL OR a.ruleId = @RuleId)
+      AND ((@Status IS NULL AND a.status <> 'Closed')
+        OR (@Status = 'All')
+        OR a.status = @Status)
+    ORDER BY CASE a.severity WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
+             a.createdAt DESC, a.alertId DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetComplianceAlert
+    @AlertId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
+           ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal') AS customerName,
+           a.createdAt, a.caseId, a.disposition, cc.caseNumber,
+           r.code, r.name, r.description, r.severity, r.windowMinutes, r.thresholdCount, r.thresholdAmount, r.isActive
+    FROM dbo.alerts a
+    JOIN dbo.fraud_rules r ON r.ruleId = a.ruleId
+    JOIN dbo.accounts ac ON ac.accountId = a.accountId
+    LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
+    LEFT JOIN dbo.compliance_cases cc ON cc.caseId = a.caseId
+    WHERE a.alertId = @AlertId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListAlertTransfers
+    @AlertId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT t.referenceNo, COALESCE(t.completedAt, t.requestedAt), src.accountNumber, dst.accountNumber, t.amount
+    FROM dbo.alert_transfers x
+    JOIN dbo.transfers t ON t.transferId = x.transferId
+    JOIN dbo.accounts src ON src.accountId = t.sourceAccountId
+    JOIN dbo.accounts dst ON dst.accountId = t.destinationAccountId
+    WHERE x.alertId = @AlertId
+    ORDER BY t.requestedAt, t.transferId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListCaseAnalysts
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT DISTINCT u.userId, u.displayName
+    FROM dbo.users u
+    JOIN dbo.user_roles ur ON ur.userId = u.userId
+    JOIN dbo.roles r ON r.roleId = ur.roleId
+    WHERE u.status = 'Active' AND r.name IN ('ComplianceAnalyst', 'Administrator')
+    ORDER BY u.displayName;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListComplianceCases
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.caseId, c.caseNumber, c.title, c.status, c.priority, COALESCE(c.assignedTo, 0),
+           c.openedAt, c.resolution, COUNT(a.alertId) AS alertCount
+    FROM dbo.compliance_cases c
+    LEFT JOIN dbo.alerts a ON a.caseId = c.caseId
+    GROUP BY c.caseId, c.caseNumber, c.title, c.status, c.priority, c.assignedTo, c.openedAt, c.resolution
+    ORDER BY CASE WHEN c.status IN ('Cleared', 'Closed') THEN 1 ELSE 0 END, c.openedAt DESC, c.caseId DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetComplianceCase
+    @CaseId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT caseId, caseNumber, title, status, priority, COALESCE(assignedTo, 0), openedAt, resolution
+    FROM dbo.compliance_cases WHERE caseId = @CaseId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListCaseNotes
+    @CaseId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT n.createdAt, COALESCE(u.displayName, N'System'), n.actionType, n.noteText
+    FROM dbo.case_notes n
+    LEFT JOIN dbo.users u ON u.userId = n.writtenBy
+    WHERE n.caseId = @CaseId
+    ORDER BY n.createdAt, n.noteId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListCaseAlerts
+    @CaseId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
+           ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal'),
+           a.createdAt, a.caseId, a.disposition, ac.status AS accountStatus
+    FROM dbo.alerts a
+    JOIN dbo.accounts ac ON ac.accountId = a.accountId
+    LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
+    WHERE a.caseId = @CaseId
+    ORDER BY a.alertId;
 END;
 GO

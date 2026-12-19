@@ -273,3 +273,54 @@ BEGIN
     END CATCH;
 END;
 GO
+
+-- Read queries used by the MVC repository under app_web.
+CREATE OR ALTER PROCEDURE dbo.usp_ListManagedUsers
+    @Query NVARCHAR(100),
+    @Status VARCHAR(8),
+    @Role VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT u.userId,
+           u.displayName,
+           u.email,
+           u.status,
+           u.lockoutEndAt,
+           u.mustChangePassword,
+           STRING_AGG(r.name, ',') WITHIN GROUP (ORDER BY r.name) AS roles
+    FROM dbo.users u
+    LEFT JOIN dbo.user_roles ur ON ur.userId = u.userId
+    LEFT JOIN dbo.roles r ON r.roleId = ur.roleId
+    WHERE (@Query IS NULL OR u.displayName LIKE N'%' + @Query + N'%' OR u.email LIKE N'%' + @Query + N'%')
+      AND (@Status IS NULL OR u.status = @Status)
+      AND (@Role IS NULL OR EXISTS (
+            SELECT 1 FROM dbo.user_roles x
+            JOIN dbo.roles xr ON xr.roleId = x.roleId
+            WHERE x.userId = u.userId AND xr.name = @Role))
+    GROUP BY u.userId, u.displayName, u.email, u.status, u.lockoutEndAt, u.mustChangePassword
+    ORDER BY u.displayName, u.userId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetManagedUser
+    @UserId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT u.userId,
+           u.displayName,
+           u.email,
+           u.status,
+           u.lockoutEndAt,
+           u.mustChangePassword,
+           STRING_AGG(r.name, ',') WITHIN GROUP (ORDER BY r.name) AS roles
+    FROM dbo.users u
+    LEFT JOIN dbo.user_roles ur ON ur.userId = u.userId
+    LEFT JOIN dbo.roles r ON r.roleId = ur.roleId
+    WHERE u.userId = @UserId
+    GROUP BY u.userId, u.displayName, u.email, u.status, u.lockoutEndAt, u.mustChangePassword;
+END;
+GO

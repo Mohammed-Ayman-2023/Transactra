@@ -6,22 +6,13 @@ namespace Transactra.Web.Data;
 
 public sealed class ComplianceRepository(Db db)
 {
-    public Task<List<FraudRuleRow>> GetRulesAsync() => db.QueryAsync("""
-        SELECT ruleId, code, name, description, severity, windowMinutes, thresholdCount, thresholdAmount, isActive
-        FROM dbo.fraud_rules
-        ORDER BY ruleId;
-        """, r => new FraudRuleRow(
+    public Task<List<FraudRuleRow>> GetRulesAsync() => db.QueryAsync("EXEC dbo.usp_ListFraudRules;", r => new FraudRuleRow(
         r.GetByte(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
         r.GetInt32(5), r.IsDBNull(6) ? null : r.GetInt32(6), r.IsDBNull(7) ? null : r.GetDecimal(7), r.GetBoolean(8)));
 
     public async Task<Dictionary<int, int>> GetAlertCountsLast30DaysAsync()
     {
-        var rows = await db.QueryAsync("""
-            SELECT ruleId, COUNT(*) AS cnt
-            FROM dbo.alerts
-            WHERE createdAt >= DATEADD(day, -30, SYSUTCDATETIME())
-            GROUP BY ruleId;
-            """, r => (RuleId: (int)r.GetByte(0), Count: r.GetInt32(1)));
+        var rows = await db.QueryAsync("EXEC dbo.usp_CountRecentAlertsByRule;", r => (RuleId: (int)r.GetByte(0), Count: r.GetInt32(1)));
         return rows.ToDictionary(x => x.RuleId, x => x.Count);
     }
 
@@ -42,21 +33,7 @@ public sealed class ComplianceRepository(Db db)
     {
         var severity = string.IsNullOrWhiteSpace(filter.Severity) ? null : filter.Severity;
         var status = string.IsNullOrWhiteSpace(filter.Status) ? null : filter.Status;
-        return db.QueryAsync("""
-            SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
-                   ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal') AS customerName,
-                   a.createdAt, a.caseId, a.disposition
-            FROM dbo.alerts a
-            JOIN dbo.accounts ac ON ac.accountId = a.accountId
-            LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
-            WHERE (@Severity IS NULL OR a.severity = @Severity)
-              AND (@RuleId IS NULL OR a.ruleId = @RuleId)
-              AND ((@Status IS NULL AND a.status <> 'Closed')
-                OR (@Status = 'All')
-                OR a.status = @Status)
-            ORDER BY CASE a.severity WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,
-                     a.createdAt DESC, a.alertId DESC;
-            """, r => new AlertRow
+        return db.QueryAsync("EXEC dbo.usp_ListComplianceAlerts @Severity = @Severity, @RuleId = @RuleId, @Status = @Status;", r => new AlertRow
             {
                 Id = r.GetInt32(0), RuleId = r.GetByte(1), Severity = r.GetString(2), Status = r.GetString(3),
                 Summary = r.GetString(4), Account = r.GetString(5), Customer = r.GetString(6),
@@ -70,18 +47,7 @@ public sealed class ComplianceRepository(Db db)
 
     public async Task<(AlertRow Alert, FraudRuleRow Rule, string? CaseNumber)?> GetAlertDetailAsync(int alertId)
     {
-        var alertRows = await db.QueryAsync("""
-            SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
-                   ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal') AS customerName,
-                   a.createdAt, a.caseId, a.disposition, cc.caseNumber,
-                   r.code, r.name, r.description, r.severity, r.windowMinutes, r.thresholdCount, r.thresholdAmount, r.isActive
-            FROM dbo.alerts a
-            JOIN dbo.fraud_rules r ON r.ruleId = a.ruleId
-            JOIN dbo.accounts ac ON ac.accountId = a.accountId
-            LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
-            LEFT JOIN dbo.compliance_cases cc ON cc.caseId = a.caseId
-            WHERE a.alertId = @AlertId;
-            """, r => (
+        var alertRows = await db.QueryAsync("EXEC dbo.usp_GetComplianceAlert @AlertId = @AlertId;", r => (
                 Alert: new AlertRow
                 {
                     Id = r.GetInt32(0), RuleId = r.GetByte(1), Severity = r.GetString(2), Status = r.GetString(3),
@@ -97,15 +63,7 @@ public sealed class ComplianceRepository(Db db)
         if (alertRows.Count == 0) return null;
         var item = alertRows[0];
 
-        var transfers = await db.QueryAsync("""
-            SELECT t.referenceNo, COALESCE(t.completedAt, t.requestedAt), src.accountNumber, dst.accountNumber, t.amount
-            FROM dbo.alert_transfers x
-            JOIN dbo.transfers t ON t.transferId = x.transferId
-            JOIN dbo.accounts src ON src.accountId = t.sourceAccountId
-            JOIN dbo.accounts dst ON dst.accountId = t.destinationAccountId
-            WHERE x.alertId = @AlertId
-            ORDER BY t.requestedAt, t.transferId;
-            """, r => new LinkedTransfer(r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3), r.GetDecimal(4)),
+        var transfers = await db.QueryAsync("EXEC dbo.usp_ListAlertTransfers @AlertId = @AlertId;", r => new LinkedTransfer(r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetString(3), r.GetDecimal(4)),
             Param("@AlertId", SqlDbType.Int, alertId));
         item.Alert.Transfers.AddRange(transfers);
         return (item.Alert, item.Rule, item.CaseNumber);
@@ -120,27 +78,13 @@ public sealed class ComplianceRepository(Db db)
 
     public async Task<Dictionary<int, string>> GetActiveAnalystsAsync()
     {
-        var rows = await db.QueryAsync("""
-            SELECT DISTINCT u.userId, u.displayName
-            FROM dbo.users u
-            JOIN dbo.user_roles ur ON ur.userId = u.userId
-            JOIN dbo.roles r ON r.roleId = ur.roleId
-            WHERE u.status = 'Active' AND r.name IN ('ComplianceAnalyst', 'Administrator')
-            ORDER BY u.displayName;
-            """, r => (Id: r.GetInt32(0), Name: r.GetString(1)));
+        var rows = await db.QueryAsync("EXEC dbo.usp_ListCaseAnalysts;", r => (Id: r.GetInt32(0), Name: r.GetString(1)));
         return rows.ToDictionary(x => x.Id, x => x.Name);
     }
 
     public async Task<(List<CaseRow> Cases, Dictionary<int, int> AlertCounts)> GetCasesAsync()
     {
-        var rows = await db.QueryAsync("""
-            SELECT c.caseId, c.caseNumber, c.title, c.status, c.priority, COALESCE(c.assignedTo, 0),
-                   c.openedAt, c.resolution, COUNT(a.alertId) AS alertCount
-            FROM dbo.compliance_cases c
-            LEFT JOIN dbo.alerts a ON a.caseId = c.caseId
-            GROUP BY c.caseId, c.caseNumber, c.title, c.status, c.priority, c.assignedTo, c.openedAt, c.resolution
-            ORDER BY CASE WHEN c.status IN ('Cleared', 'Closed') THEN 1 ELSE 0 END, c.openedAt DESC, c.caseId DESC;
-            """, r => (
+        var rows = await db.QueryAsync("EXEC dbo.usp_ListComplianceCases;", r => (
                 Case: new CaseRow
                 {
                     Id = r.GetInt32(0), Number = r.GetString(1), Title = r.GetString(2), Status = r.GetString(3),
@@ -153,10 +97,7 @@ public sealed class ComplianceRepository(Db db)
 
     public async Task<CaseDetailViewModel?> GetCaseDetailAsync(int caseId, int actorUserId)
     {
-        var caseRows = await db.QueryAsync("""
-            SELECT caseId, caseNumber, title, status, priority, COALESCE(assignedTo, 0), openedAt, resolution
-            FROM dbo.compliance_cases WHERE caseId = @CaseId;
-            """, r => new CaseRow
+        var caseRows = await db.QueryAsync("EXEC dbo.usp_GetComplianceCase @CaseId = @CaseId;", r => new CaseRow
             {
                 Id = r.GetInt32(0), Number = r.GetString(1), Title = r.GetString(2), Status = r.GetString(3),
                 Priority = r.GetString(4), Assignee = r.GetInt32(5), Opened = r.GetDateTime(6),
@@ -166,26 +107,11 @@ public sealed class ComplianceRepository(Db db)
         if (caseRows.Count == 0) return null;
         var row = caseRows[0];
 
-        var notes = await db.QueryAsync("""
-            SELECT n.createdAt, COALESCE(u.displayName, N'System'), n.actionType, n.noteText
-            FROM dbo.case_notes n
-            LEFT JOIN dbo.users u ON u.userId = n.writtenBy
-            WHERE n.caseId = @CaseId
-            ORDER BY n.createdAt, n.noteId;
-            """, r => new CaseNoteRow(r.GetDateTime(0), r.GetString(1), r.GetString(2), r.GetString(3)),
+        var notes = await db.QueryAsync("EXEC dbo.usp_ListCaseNotes @CaseId = @CaseId;", r => new CaseNoteRow(r.GetDateTime(0), r.GetString(1), r.GetString(2), r.GetString(3)),
             Param("@CaseId", SqlDbType.Int, caseId));
         row.Notes.AddRange(notes);
 
-        var alerts = await db.QueryAsync("""
-            SELECT a.alertId, a.ruleId, a.severity, a.status, a.summary,
-                   ac.accountNumber, COALESCE(dbo.fn_MaskName(c.fullName), N'Internal'),
-                   a.createdAt, a.caseId, a.disposition, ac.status AS accountStatus
-            FROM dbo.alerts a
-            JOIN dbo.accounts ac ON ac.accountId = a.accountId
-            LEFT JOIN dbo.customers c ON c.customerId = ac.customerId
-            WHERE a.caseId = @CaseId
-            ORDER BY a.alertId;
-            """, r => (
+        var alerts = await db.QueryAsync("EXEC dbo.usp_ListCaseAlerts @CaseId = @CaseId;", r => (
                 Alert: new AlertRow
                 {
                     Id = r.GetInt32(0), RuleId = r.GetByte(1), Severity = r.GetString(2), Status = r.GetString(3),
@@ -241,7 +167,7 @@ public sealed class ComplianceRepository(Db db)
 
     public async Task<int?> GetAccountIdByNumberAsync(string accountNumber)
     {
-        var id = await db.ScalarAsync("SELECT accountId FROM dbo.accounts WHERE accountNumber = @Number;",
+        var id = await db.ScalarAsync("EXEC dbo.usp_FindOversightAccount @Number = @Number;",
             Param("@Number", SqlDbType.Char, accountNumber, 12));
         return id is int i ? i : null;
     }

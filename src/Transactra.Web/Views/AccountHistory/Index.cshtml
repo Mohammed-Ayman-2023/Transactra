@@ -20,15 +20,22 @@
     <div class="card mb-3"><h2>End-of-day balance</h2>
         <p class="d-flex justify-content-between mb-0"><span>@Model.Filter.AsOf?.ToString("dd MMM yyyy")</span><strong>@Display.Money(balance)</strong></p>
     </div>
+}
+@if (Model.Statement is { } statement)
+{
     <h2>Ledger statement</h2>
-    @if (Model.Rows.Count == 0) { <p>No postings in this period.</p> }
+    <dl class="mb-3">
+        <div class="d-flex justify-content-between"><dt>Opening balance</dt><dd>@Display.Money(statement.OpeningBalance)</dd></div>
+        <div class="d-flex justify-content-between"><dt>Closing balance</dt><dd>@Display.Money(statement.ClosingBalance)</dd></div>
+    </dl>
+    @if (statement.Rows.Count == 0) { <p>No postings in this period.</p> }
     else {
         <div class="table-responsive"><table class="table"><thead><tr><th>Posted</th><th>Reference</th><th>Entry</th>
             <th class="money">Amount</th><th class="money">Balance after</th></tr></thead><tbody>
-        @foreach (var row in Model.Rows)
+        @foreach (var row in statement.Rows)
         {
             <tr><td>@row.When.ToString("dd MMM yyyy HH:mm")</td><td>@row.Reference</td><td>@row.Entry</td>
-                <td class="money">@Display.Money(row.Entry == "Debit" ? -row.Amount : row.Amount)</td>
+                <td class="money">@Display.Money(row.Amount)</td>
                 <td class="money">@Display.Money(row.BalanceAfter)</td></tr>
         }
         </tbody></table></div>

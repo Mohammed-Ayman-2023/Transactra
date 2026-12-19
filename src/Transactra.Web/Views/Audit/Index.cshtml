@@ -20,9 +20,24 @@
 <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Outcome</th><th>Details</th></tr></thead>
 <tbody>@foreach (var row in Model)
 {
-    using var json = JsonDocument.Parse(row.Details);
+    var details = row.Details;
+    var isJson = false;
+    if (!string.IsNullOrWhiteSpace(details))
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(details);
+            details = JsonSerializer.Serialize(json.RootElement, new JsonSerializerOptions { WriteIndented = true });
+            isJson = true;
+        }
+        catch (JsonException) { }
+    }
     <tr><td>@row.When.ToString("dd MMM yyyy HH:mm")</td><td>@row.Actor</td><td>@row.Action</td>
         <td>@row.EntityType · @row.Entity</td><td>@row.Outcome</td>
-        <td><details><summary>View JSON</summary><pre class="mb-0">@JsonSerializer.Serialize(json.RootElement, new JsonSerializerOptions { WriteIndented = true })</pre></details></td></tr>
+        <td>
+            @if (isJson) { <details><summary>View JSON</summary><pre class="mb-0">@details</pre></details> }
+            else if (!string.IsNullOrWhiteSpace(details)) { <span>@details</span> }
+            else { <span aria-label="No details">—</span> }
+        </td></tr>
 }</tbody></table></div>
 @if (Model.Count == 0) { <p>No audit events match these filters.</p> }

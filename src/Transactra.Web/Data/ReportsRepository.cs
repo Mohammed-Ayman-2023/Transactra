@@ -12,20 +12,7 @@ public sealed class ReportsRepository(Db db)
         var from = today.AddDays(-29);
         var trend = await GetDailyVolumeAsync(from, today);
 
-        var kpis = (await db.QueryAsync("""
-            SELECT (SELECT COUNT(*) FROM dbo.transfers
-                    WHERE completedAt >= @Today AND completedAt < DATEADD(day, 1, @Today)
-                      AND status IN ('Completed', 'Reversed')) AS transfersToday,
-                   (SELECT COALESCE(SUM(amount), CAST(0 AS DECIMAL(18,2))) FROM dbo.transfers
-                    WHERE completedAt >= @Today AND completedAt < DATEADD(day, 1, @Today)
-                      AND status IN ('Completed', 'Reversed')) AS valueToday,
-                   (SELECT COUNT(*) FROM dbo.kyc_applications
-                    WHERE status IN ('Submitted', 'UnderReview')) AS waiting,
-                   (SELECT COUNT(*) FROM dbo.alerts WHERE status = 'New') AS newAlerts,
-                   (SELECT COUNT(*) FROM dbo.compliance_cases
-                    WHERE status NOT IN ('Cleared', 'Closed')) AS openCases,
-                   (SELECT TOP(1) status FROM dbo.vw_LatestReconciliation) AS lastRecon;
-            """, r => (
+        var kpis = (await db.QueryAsync("EXEC dbo.usp_GetDashboardTotals @Today = @Today;", r => (
                 Transfers: r.GetInt32(0),
                 Value: r.GetDecimal(1),
                 Waiting: r.GetInt32(2),
@@ -82,11 +69,7 @@ public sealed class ReportsRepository(Db db)
             Param("@To", SqlDbType.Date, to.ToDateTime(TimeOnly.MinValue)));
 
         var totalAlerts = rows.Sum(x => x.Count);
-        var postedObj = await db.ScalarAsync("""
-            SELECT COUNT(*) FROM dbo.transfers
-            WHERE transferType = 'Internal' AND status = 'Completed'
-              AND completedAt >= @From AND completedAt < DATEADD(day, 1, @To);
-            """,
+        var postedObj = await db.ScalarAsync("EXEC dbo.usp_CountCompletedInternalTransfers @From = @From, @To = @To;",
             Param("@From", SqlDbType.Date, from.ToDateTime(TimeOnly.MinValue)),
             Param("@To", SqlDbType.Date, to.ToDateTime(TimeOnly.MinValue)));
         var posted = postedObj is int i ? i : 0;
@@ -96,7 +79,8 @@ public sealed class ReportsRepository(Db db)
 
     public Task<List<CaseSummaryRow>> GetCaseSummaryAsync(DateOnly from, DateOnly to) =>
         db.QueryAsync("""
-            SELECT status, analyst, SUM(cases) AS cnt, AVG(CAST(avgDaysToResolve AS DECIMAL(18,4))) AS avgDays
+            SELECT status, analyst, SUM(cases) AS cnt,
+                   CAST(SUM(resolvedHours) / (24.0 * NULLIF(SUM(resolvedCases), 0)) AS DECIMAL(18,4)) AS avgDays
             FROM dbo.vw_CaseSummary
             WHERE [day] >= @From AND [day] <= @To
             GROUP BY status, analyst
@@ -115,7 +99,8 @@ public sealed class ReportsRepository(Db db)
 
     public Task<List<ApplicationSummaryRow>> GetApplicationSummaryAsync(DateOnly from, DateOnly to) =>
         db.QueryAsync("""
-            SELECT status, SUM(applications) AS cnt, AVG(CAST(avgDecisionHours AS DECIMAL(18,4))) AS avgHrs
+            SELECT status, SUM(applications) AS cnt,
+                   CAST(SUM(decisionMinutes) / (60.0 * NULLIF(SUM(decidedApplications), 0)) AS DECIMAL(18,4)) AS avgHrs
             FROM dbo.vw_ApplicationSummary
             WHERE [day] >= @From AND [day] <= @To
             GROUP BY status
@@ -140,23 +125,13 @@ public sealed class ReportsRepository(Db db)
     }
 
     public async Task<List<ReconciliationRunRow>> GetReconciliationRunsAsync() =>
-        await db.QueryAsync("""
-            SELECT r.runId, r.startedAt, u.displayName, r.status, r.accountsChecked, r.transfersChecked, r.exceptionsFound
-            FROM dbo.reconciliation_runs r
-            JOIN dbo.users u ON u.userId = r.runBy
-            ORDER BY r.startedAt DESC, r.runId DESC;
-            """, r => new ReconciliationRunRow(
+        await db.QueryAsync("EXEC dbo.usp_ListReconciliationRuns;", r => new ReconciliationRunRow(
             r.GetInt32(0), r.GetDateTime(1), r.GetString(2), r.GetString(3),
             r.GetInt32(4), r.GetInt32(5), []));
 
     public async Task<ReconciliationRunRow?> GetReconciliationRunAsync(int runId)
     {
-        var rows = await db.QueryAsync("""
-            SELECT r.runId, r.startedAt, u.displayName, r.status, r.accountsChecked, r.transfersChecked, r.exceptionsFound
-            FROM dbo.reconciliation_runs r
-            JOIN dbo.users u ON u.userId = r.runBy
-            WHERE r.runId = @RunId;
-            """, r => new ReconciliationRunRow(
+        var rows = await db.QueryAsync("EXEC dbo.usp_GetReconciliationRun @RunId = @RunId;", r => new ReconciliationRunRow(
             r.GetInt32(0), r.GetDateTime(1), r.GetString(2), r.GetString(3),
             r.GetInt32(4), r.GetInt32(5), []),
             Param("@RunId", SqlDbType.Int, runId));
@@ -166,14 +141,7 @@ public sealed class ReportsRepository(Db db)
     }
 
     public Task<List<ReconciliationExceptionRow>> GetReconciliationExceptionsAsync(int runId) =>
-        db.QueryAsync("""
-            SELECT e.exceptionType, a.accountNumber, t.referenceNo, e.expectedValue, e.actualValue
-            FROM dbo.reconciliation_exceptions e
-            LEFT JOIN dbo.accounts a ON a.accountId = e.accountId
-            LEFT JOIN dbo.transfers t ON t.transferId = e.transferId
-            WHERE e.runId = @RunId
-            ORDER BY e.exceptionId;
-            """, r => new ReconciliationExceptionRow(
+        db.QueryAsync("EXEC dbo.usp_ListReconciliationExceptions @RunId = @RunId;", r => new ReconciliationExceptionRow(
             r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2),
             r.IsDBNull(3) ? null : r.GetDecimal(3), r.IsDBNull(4) ? null : r.GetDecimal(4)),
             Param("@RunId", SqlDbType.Int, runId));
@@ -184,11 +152,11 @@ public sealed class ReportsRepository(Db db)
             new SqlParameter("@RunId", SqlDbType.Int) { Direction = ParameterDirection.Output });
 
     public Task<List<string>> GetAccountNumbersAsync() =>
-        db.QueryAsync("SELECT accountNumber FROM dbo.accounts ORDER BY accountId;", r => r.GetString(0));
+        db.QueryAsync("EXEC dbo.usp_ListOversightAccounts;", r => r.GetString(0));
 
     public async Task<int?> GetAccountIdByNumberAsync(string accountNumber)
     {
-        var obj = await db.ScalarAsync("SELECT accountId FROM dbo.accounts WHERE accountNumber = @Number;",
+        var obj = await db.ScalarAsync("EXEC dbo.usp_FindOversightAccount @Number = @Number;",
             Param("@Number", SqlDbType.Char, accountNumber, 12));
         return obj is int i ? i : null;
     }
@@ -204,7 +172,7 @@ public sealed class ReportsRepository(Db db)
         return res.Ok && res.Outputs["@Balance"] is decimal d ? d : null;
     }
 
-    public async Task<List<StatementRow>> GetStatementAsync(int actorUserId, int accountId, DateOnly from, DateOnly to)
+    public async Task<AccountStatement?> GetStatementAsync(int actorUserId, int accountId, DateOnly from, DateOnly to)
     {
         await using var conn = await db.OpenAsync();
         await using var cmd = new SqlCommand("dbo.usp_GetStatement", conn) { CommandType = CommandType.StoredProcedure };
@@ -213,7 +181,10 @@ public sealed class ReportsRepository(Db db)
         cmd.Parameters.Add(Param("@From", SqlDbType.Date, from.ToDateTime(TimeOnly.MinValue)));
         cmd.Parameters.Add(Param("@To", SqlDbType.Date, to.ToDateTime(TimeOnly.MinValue)));
         await using var reader = await cmd.ExecuteReaderAsync();
-        await reader.NextResultAsync(); // skip RS1 (opening/closing summary)
+        if (!await reader.ReadAsync()) return null;
+        var openingBalance = reader.GetDecimal(4);
+        var closingBalance = reader.GetDecimal(5);
+        await reader.NextResultAsync();
         var rows = new List<StatementRow>();
         while (await reader.ReadAsync())
         {
@@ -224,31 +195,20 @@ public sealed class ReportsRepository(Db db)
                 reader.GetDecimal(4),
                 reader.GetDecimal(5)));
         }
-        return rows;
+        return new AccountStatement(openingBalance, closingBalance, rows);
     }
 
-    public Task<List<AuditRow>> SearchAuditAsync(bool isAdmin, AuditFilter filter)
+    public Task<List<AuditRow>> SearchAuditAsync(int actorUserId, AuditFilter filter)
     {
         var actor = string.IsNullOrWhiteSpace(filter.Actor) ? null : filter.Actor;
         var entity = string.IsNullOrWhiteSpace(filter.Entity) ? null : filter.Entity;
         var action = string.IsNullOrWhiteSpace(filter.Action) ? null : filter.Action;
         var outcome = string.IsNullOrWhiteSpace(filter.Outcome) ? null : filter.Outcome;
 
-        return db.QueryAsync("""
-            SELECT occurredAt, actorName, actionType, entityType, COALESCE(entityId, ''), outcome, COALESCE(details, '')
-            FROM dbo.vw_AuditSearch
-            WHERE (@IsAdmin = 1 OR entityType = 'Case')
-              AND (@From IS NULL OR occurredAt >= @From)
-              AND (@To IS NULL OR occurredAt < DATEADD(day, 1, @To))
-              AND (@Actor IS NULL OR actorName = @Actor)
-              AND (@Entity IS NULL OR entityType = @Entity)
-              AND (@Action IS NULL OR actionType = @Action)
-              AND (@Outcome IS NULL OR outcome = @Outcome)
-            ORDER BY occurredAt DESC, auditId DESC;
-            """, r => new AuditRow(
+        return db.QueryAsync("EXEC dbo.usp_SearchAudit @ActorUserId = @ActorUserId, @From = @From, @To = @To, @Actor = @Actor, @Entity = @Entity, @Action = @Action, @Outcome = @Outcome;", r => new AuditRow(
             r.GetDateTime(0), r.GetString(1), r.GetString(2), r.GetString(3),
             r.GetString(4), r.GetString(5), r.GetString(6)),
-            Param("@IsAdmin", SqlDbType.Bit, isAdmin),
+            Param("@ActorUserId", SqlDbType.Int, actorUserId),
             Param("@From", SqlDbType.Date, filter.From?.ToDateTime(TimeOnly.MinValue)),
             Param("@To", SqlDbType.Date, filter.To?.ToDateTime(TimeOnly.MinValue)),
             Param("@Actor", SqlDbType.NVarChar, actor, 100),

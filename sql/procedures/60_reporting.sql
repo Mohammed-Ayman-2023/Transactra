@@ -14,7 +14,7 @@ SET ANSI_NULLS ON;
 GO
 
 -- =====================================================================
--- 1. Audit Search View (filtered by caller role in repository / query)
+-- 1. Audit Search View (private projection for usp_SearchAudit)
 -- =====================================================================
 CREATE OR ALTER VIEW dbo.vw_AuditSearch
 AS
@@ -31,7 +31,7 @@ FROM dbo.audit_logs l
 LEFT JOIN dbo.users u ON u.userId = l.performedBy;
 GO
 
-GRANT SELECT ON dbo.vw_AuditSearch TO app_web;
+REVOKE SELECT ON dbo.vw_AuditSearch FROM app_web;
 GO
 
 -- =====================================================================
@@ -282,5 +282,130 @@ BEGIN
       AND e.postedAt >= @FromStart
       AND e.postedAt < @ToEndExclusive
     ORDER BY e.postedAt, e.entryId;
+END;
+GO
+
+-- Read queries used by the MVC repository under app_web.
+CREATE OR ALTER PROCEDURE dbo.usp_GetDashboardTotals
+    @Today DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT (SELECT COUNT(*) FROM dbo.transfers
+            WHERE completedAt >= @Today AND completedAt < DATEADD(day, 1, @Today)
+              AND status IN ('Completed', 'Reversed')) AS transfersToday,
+           (SELECT COALESCE(SUM(amount), CAST(0 AS DECIMAL(18,2))) FROM dbo.transfers
+            WHERE completedAt >= @Today AND completedAt < DATEADD(day, 1, @Today)
+              AND status IN ('Completed', 'Reversed')) AS valueToday,
+           (SELECT COUNT(*) FROM dbo.kyc_applications
+            WHERE status IN ('Submitted', 'UnderReview')) AS waiting,
+           (SELECT COUNT(*) FROM dbo.alerts WHERE status = 'New') AS newAlerts,
+           (SELECT COUNT(*) FROM dbo.compliance_cases
+            WHERE status NOT IN ('Cleared', 'Closed')) AS openCases,
+           (SELECT TOP(1) status FROM dbo.vw_LatestReconciliation) AS lastRecon;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CountCompletedInternalTransfers
+    @From DATE,
+    @To DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*) FROM dbo.transfers
+    WHERE transferType = 'Internal' AND status = 'Completed'
+      AND completedAt >= @From AND completedAt < DATEADD(day, 1, @To);
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListReconciliationRuns
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT r.runId, r.startedAt, u.displayName, r.status, r.accountsChecked, r.transfersChecked, r.exceptionsFound
+    FROM dbo.reconciliation_runs r
+    JOIN dbo.users u ON u.userId = r.runBy
+    ORDER BY r.startedAt DESC, r.runId DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GetReconciliationRun
+    @RunId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT r.runId, r.startedAt, u.displayName, r.status, r.accountsChecked, r.transfersChecked, r.exceptionsFound
+    FROM dbo.reconciliation_runs r
+    JOIN dbo.users u ON u.userId = r.runBy
+    WHERE r.runId = @RunId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListReconciliationExceptions
+    @RunId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT e.exceptionType, a.accountNumber, t.referenceNo, e.expectedValue, e.actualValue
+    FROM dbo.reconciliation_exceptions e
+    LEFT JOIN dbo.accounts a ON a.accountId = e.accountId
+    LEFT JOIN dbo.transfers t ON t.transferId = e.transferId
+    WHERE e.runId = @RunId
+    ORDER BY e.exceptionId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_ListOversightAccounts
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT accountNumber FROM dbo.accounts ORDER BY accountId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_FindOversightAccount
+    @Number CHAR(12)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT accountId FROM dbo.accounts WHERE accountNumber = @Number;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_SearchAudit
+    @ActorUserId INT,
+    @From DATE,
+    @To DATE,
+    @Actor NVARCHAR(100),
+    @Entity VARCHAR(30),
+    @Action VARCHAR(40),
+    @Outcome VARCHAR(7)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT occurredAt, actorName, actionType, entityType, COALESCE(entityId, ''), outcome, COALESCE(details, '')
+    FROM dbo.vw_AuditSearch audit
+    WHERE EXISTS (
+        SELECT 1 FROM dbo.users u
+        JOIN dbo.user_roles ur ON ur.userId = u.userId
+        JOIN dbo.roles r ON r.roleId = ur.roleId
+        WHERE u.userId = @ActorUserId AND u.status = 'Active'
+          AND (r.name = 'Administrator' OR (r.name = 'ComplianceAnalyst' AND audit.entityType = 'Case'))
+    )
+      AND (@From IS NULL OR occurredAt >= @From)
+      AND (@To IS NULL OR occurredAt < DATEADD(day, 1, @To))
+      AND (@Actor IS NULL OR actorName = @Actor)
+      AND (@Entity IS NULL OR entityType = @Entity)
+      AND (@Action IS NULL OR actionType = @Action)
+      AND (@Outcome IS NULL OR outcome = @Outcome)
+    ORDER BY occurredAt DESC, auditId DESC;
 END;
 GO

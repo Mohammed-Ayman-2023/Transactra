@@ -239,6 +239,12 @@ SELECT 'Cases #33', N'Closing case with <20 char resolution refused', IIF(@rc = 
 DECLARE @linkedAcctId INT = (SELECT accountId FROM dbo.alerts WHERE alertId = @openAlert);
 IF (SELECT status FROM dbo.accounts WHERE accountId = @linkedAcctId) = 'Active'
 BEGIN
+    EXEC dbo.usp_FreezeCaseAccount 6, @newCaseId, @linkedAcctId, N'Freeze from an analyst assigned elsewhere.', @rc OUTPUT;
+    INSERT @Results(area, testName, passed, detail)
+    SELECT 'Cases #33', N'Freeze requires assignment to the case',
+           IIF(@rc = 'FORBIDDEN' AND (SELECT status FROM dbo.accounts WHERE accountId = @linkedAcctId) = 'Active', 1, 0),
+           CONCAT(N'ResultCode=', @rc);
+
     EXEC dbo.usp_FreezeCaseAccount 5, @newCaseId, @linkedAcctId, N'Frozen during automated test verification.', @rc OUTPUT;
     INSERT @Results(area, testName, passed, detail)
     SELECT 'Cases #33', N'usp_FreezeCaseAccount freezes account and writes note',

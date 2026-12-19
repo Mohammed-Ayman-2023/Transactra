@@ -12,28 +12,7 @@ public sealed class UsersRepository(Db db)
         var role = string.IsNullOrWhiteSpace(filter.Role) ? null : filter.Role.Trim();
         var status = string.IsNullOrWhiteSpace(filter.Status) ? null : filter.Status.Trim();
 
-        const string sql = """
-            SELECT u.userId,
-                   u.displayName,
-                   u.email,
-                   u.status,
-                   u.lockoutEndAt,
-                   u.mustChangePassword,
-                   STRING_AGG(r.name, ',') WITHIN GROUP (ORDER BY r.name) AS roles
-            FROM dbo.users u
-            LEFT JOIN dbo.user_roles ur ON ur.userId = u.userId
-            LEFT JOIN dbo.roles r ON r.roleId = ur.roleId
-            WHERE (@Query IS NULL OR u.displayName LIKE N'%' + @Query + N'%' OR u.email LIKE N'%' + @Query + N'%')
-              AND (@Status IS NULL OR u.status = @Status)
-              AND (@Role IS NULL OR EXISTS (
-                    SELECT 1 FROM dbo.user_roles x
-                    JOIN dbo.roles xr ON xr.roleId = x.roleId
-                    WHERE x.userId = u.userId AND xr.name = @Role))
-            GROUP BY u.userId, u.displayName, u.email, u.status, u.lockoutEndAt, u.mustChangePassword
-            ORDER BY u.displayName, u.userId;
-            """;
-
-        return db.QueryAsync(sql, MapUser,
+        return db.QueryAsync("EXEC dbo.usp_ListManagedUsers @Query = @Query, @Status = @Status, @Role = @Role;", MapUser,
             Param("@Query", SqlDbType.NVarChar, query, 100),
             Param("@Status", SqlDbType.VarChar, status, 8),
             Param("@Role", SqlDbType.VarChar, role, 20));
@@ -41,21 +20,7 @@ public sealed class UsersRepository(Db db)
 
     public async Task<UserRow?> GetByIdAsync(int userId)
     {
-        const string sql = """
-            SELECT u.userId,
-                   u.displayName,
-                   u.email,
-                   u.status,
-                   u.lockoutEndAt,
-                   u.mustChangePassword,
-                   STRING_AGG(r.name, ',') WITHIN GROUP (ORDER BY r.name) AS roles
-            FROM dbo.users u
-            LEFT JOIN dbo.user_roles ur ON ur.userId = u.userId
-            LEFT JOIN dbo.roles r ON r.roleId = ur.roleId
-            WHERE u.userId = @UserId
-            GROUP BY u.userId, u.displayName, u.email, u.status, u.lockoutEndAt, u.mustChangePassword;
-            """;
-        var rows = await db.QueryAsync(sql, MapUser, Param("@UserId", SqlDbType.Int, userId));
+        var rows = await db.QueryAsync("EXEC dbo.usp_GetManagedUser @UserId = @UserId;", MapUser, Param("@UserId", SqlDbType.Int, userId));
         return rows.SingleOrDefault();
     }
 

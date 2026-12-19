@@ -24,14 +24,14 @@ public sealed class AccountHistoryController(Db db) : ScreenController
         if (from > to) ModelState.AddModelError(string.Empty, "The statement start date must be on or before the end date.");
         if (!accounts.Contains(account)) ModelState.AddModelError(string.Empty, "Choose an account from the list.");
         if (!ModelState.IsValid)
-            return View(new AccountHistoryPage(filter, accounts, null, []));
+            return View(new AccountHistoryPage(filter, accounts, null, null));
 
         var accountId = await repository.GetAccountIdByNumberAsync(account);
         if (accountId is null)
-            return View(new AccountHistoryPage(filter, accounts, null, []));
+            return View(new AccountHistoryPage(filter, accounts, null, null));
 
         var balance = await repository.GetBalanceAsOfAsync(Actor, accountId.Value, asOf);
-        var rows = await repository.GetStatementAsync(Actor, accountId.Value, from, to);
-        return View(new AccountHistoryPage(new(account, asOf, from, to), accounts, balance, rows));
+        var statement = await repository.GetStatementAsync(Actor, accountId.Value, from, to);
+        return View(new AccountHistoryPage(new(account, asOf, from, to), accounts, balance, statement));
     }
 }
