@@ -1,42 +1,52 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
 using Transactra.Web.Models.Onboarding;
-using Transactra.Web.SampleData;
+
 namespace Transactra.Web.Controllers;
 
-[Authorize(Roles = "Customer")]
-public class ApplicationController : DemoController
+[Authorize(Roles = Roles.Customer)]
+public sealed class ApplicationController(Db db) : ScreenController
 {
-    private OnboardingSamples Data => Samples(OnboardingSamples.Create);
-    private ApplicationStatusViewModel? Mine(OnboardingSamples data) => data.Applications.LastOrDefault(a => a.UserId == Actor);
-    private static bool Eligible(ApplicationStatusViewModel? app) => app == null || app.Status == "Rejected" && app.Timeline.Last().When <= Display.Now.AddDays(-30);
-    public IActionResult Index() => View(Mine(Data));
-    public IActionResult Apply() => Eligible(Mine(Data)) ? View("Form", new ApplicationForm()) : RedirectToAction("Index");
-    public IActionResult Edit()
+    private readonly OnboardingRepository repository = new(db);
+    private int Actor => User.GetUserId();
+    private static bool Eligible(ApplicationStatusViewModel? app) =>
+        app == null || app.Status == "Rejected" && app.Timeline.Last().When <= DateTime.UtcNow.AddDays(-30);
+
+    public async Task<IActionResult> Index() => View(await repository.GetAsync(Actor));
+
+    public async Task<IActionResult> Apply() => Eligible(await repository.GetAsync(Actor))
+        ? View("Form", new ApplicationForm()) : RedirectToAction(nameof(Index));
+
+    public async Task<IActionResult> Edit()
     {
-        var app = Mine(Data);
-        if (app?.Status != "Returned") return RedirectToAction("Index");
+        var app = await repository.GetAsync(Actor);
+        if (app?.Status != "Returned") return RedirectToAction(nameof(Index));
         app.Form.Revision = app.Revision;
         return View("Form", app.Form);
     }
-    [HttpPost] public IActionResult Apply(ApplicationForm form) => Submit(form, false);
-    [HttpPost] public IActionResult Edit(ApplicationForm form) => Submit(form, true);
-    private IActionResult Submit(ApplicationForm form, bool edit)
+
+    [HttpPost] public Task<IActionResult> Apply(ApplicationForm form) => Submit(form, false);
+    [HttpPost] public Task<IActionResult> Edit(ApplicationForm form) => Submit(form, true);
+
+    private async Task<IActionResult> Submit(ApplicationForm form, bool edit)
     {
-        var data = Data;
-        var app = Mine(data);
-        if (edit ? app?.Status != "Returned" || app.Revision != form.Revision : !Eligible(app)) return Conflict("Reload your application status.");
-        if (data.Applications.Any(a => a.UserId != Actor && a.Form.IdentityRef == form.IdentityRef)) ProblemWith("This fictional identity reference is already in use.");
-        if (!ModelState.IsValid)
+        var current = await repository.GetAsync(Actor);
+        if (edit && (current?.Status != "Returned" || current.Revision != form.Revision))
+            return Conflict("Reload your application status.");
+        if (ModelState.IsValid)
         {
-            if (form.Documents.Count == 0) form.Documents.Add(new());
-            return View("Form", form);
+            var result = await repository.SaveAsync(Actor, edit ? current!.Id : null, form);
+            if (result.Ok)
+            {
+                Success("Your application was submitted.");
+                return RedirectToAction(nameof(Index));
+            }
+            ModelState.AddModelError("", ResultMessages.For(result.Code));
         }
-        if (!edit) { app = new() { Id = data.Applications.Max(a => a.Id) + 1, UserId = Actor }; data.Applications.Add(app); }
-        else app!.Revision++;
-        app!.Status = "Submitted"; app.Submitted = Display.Now; app.Form = form; app.Reason = null; app.Reviewer = null;
-        app.Timeline.Add(new($"Submitted · revision {app.Revision}", app.Submitted)); Save(data);
-        Success($"Application {app.Reference} submitted."); return RedirectToAction("Index");
+
+        if (form.Documents.Count == 0) form.Documents.Add(new());
+        return View("Form", form);
     }
 }

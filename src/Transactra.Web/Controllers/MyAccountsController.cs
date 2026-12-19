@@ -1,17 +1,28 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
-using Transactra.Web.SampleData;
+
 namespace Transactra.Web.Controllers;
-[Authorize(Roles="Customer")]
-public class MyAccountsController : DemoController
+
+[Authorize(Roles = Roles.Customer)]
+public sealed class MyAccountsController(Db db) : ScreenController
 {
-    public IActionResult Index()
+    private readonly AccountsRepository repository = new(db);
+
+    public async Task<IActionResult> Index()
     {
-        var onboarding=Samples(OnboardingSamples.Create);
-        var application=onboarding.Applications.LastOrDefault(a=>a.UserId==Actor);
-        if(application?.Status!="Approved") return RedirectToAction("Index","Application");
-        var data=Samples(AccountsSamples.Create);
-        return View(data.Profile(data.Customers(onboarding).Single(c=>c.Id==application.Id)));
+        var profile = await repository.ProfileAsync(User.GetUserId());
+        return profile?.Customer.Status == "Active" ? View(profile) : RedirectToAction("Index", "Application");
+    }
+
+    public async Task<IActionResult> History(string number)
+    {
+        if (string.IsNullOrEmpty(number) || number.Length != 12 || number.Any(c => !char.IsAsciiDigit(c))) return NotFound();
+        var actor = User.GetUserId();
+        var profile = await repository.ProfileAsync(actor);
+        if (profile?.Accounts.Any(a => a.Number == number) != true) return NotFound();
+        ViewBag.AccountNumber = number;
+        return View(await repository.ActivityAsync(actor, number, history: true));
     }
 }
