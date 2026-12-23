@@ -258,6 +258,7 @@ mysql -u root -p < tests/sql/mysql/transfers_compliance_tests.sql
 | [Traceability matrix](docs/TRACEABILITY.md) | Every requirement → issue → SQL object → query → screen → test |
 | [Module reports](docs/report) | Access and transfers, onboarding and accounts, compliance and oversight, NFR evidence |
 | [Demo video](docs/report/youssef-onboarding-demo.mp4) | Onboarding walkthrough on the live database |
+| [Changelog](CHANGELOG.md) | v1.0.0 release notes and where each of the 43 planned issues was delivered |
 | [All documents](docs/README.md) | Full index, including design changes since the SRS |
 
 ---
