@@ -36,6 +36,9 @@ EXEC dbo.usp_ReverseTransfer 1, @ref1, N'Customer dispute test', @rev OUTPUT, @c
 IF @code = 'OK' AND (SELECT status FROM dbo.transfers WHERE referenceNo = @ref1) = 'Reversed' PRINT 'PASS 7 reversal' ELSE BEGIN PRINT 'FAIL 7 ' + @code; SET @fail += 1; END;
 EXEC dbo.usp_ReverseTransfer 1, @ref1, N'Customer dispute test', @rev OUTPUT, @code OUTPUT;
 IF @code = 'NOT_REVERSIBLE' PRINT 'PASS 8 no double reversal' ELSE BEGIN PRINT 'FAIL 8 ' + @code; SET @fail += 1; END;
+-- 8b only an administrator may reverse (customer 9 tries to reverse its own transfer)
+EXEC dbo.usp_ReverseTransfer 9, @ref1, N'Customer tries to reverse', @rev OUTPUT, @code OUTPUT;
+IF @code = 'FORBIDDEN' PRINT 'PASS 8b reversal is admin-only' ELSE BEGIN PRINT 'FAIL 8b ' + @code; SET @fail += 1; END;
 -- 9 books still balance: stored balance = ledger, global sum = 0
 IF NOT EXISTS (SELECT 1 FROM dbo.accounts a OUTER APPLY (SELECT SUM(IIF(entryType = 'Credit', amount, -amount)) s FROM dbo.ledger_entries WHERE accountId = a.accountId) l WHERE a.balance <> ISNULL(l.s, 0))
    AND (SELECT SUM(balance) FROM dbo.accounts) = 0 PRINT 'PASS 9 reconciliation' ELSE BEGIN PRINT 'FAIL 9'; SET @fail += 1; END;

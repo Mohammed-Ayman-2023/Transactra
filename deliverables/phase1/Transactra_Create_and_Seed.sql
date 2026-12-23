@@ -1691,18 +1691,30 @@ CREATE OR ALTER PROCEDURE dbo.usp_ReverseTransfer
 AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
+    -- FR-20: only an active administrator may reverse (enforced here, not only by the website).
+    IF dbo.fn_HasActiveRole(@ActorUserId, 'Administrator') = 0 BEGIN SET @ResultCode = 'FORBIDDEN'; RETURN; END;
     IF @Reason IS NULL OR LEN(TRIM(@Reason)) < 10 BEGIN SET @ResultCode = 'REASON_REQUIRED'; RETURN; END;
-    BEGIN TRAN;
+    -- Own transaction when called alone; a savepoint when the caller already has one, so a refusal
+    -- never rolls back the caller's work.
+    DECLARE @outerTran BIT = IIF(@@TRANCOUNT > 0, 1, 0);
+    IF @outerTran = 1 SAVE TRAN reverse_transfer; ELSE BEGIN TRAN;
     DECLARE @id BIGINT, @src INT, @dst INT, @amt DECIMAL(18,2), @status VARCHAR(9), @type VARCHAR(8);
     SELECT @id = transferId, @src = sourceAccountId, @dst = destinationAccountId, @amt = amount, @status = status, @type = transferType
       FROM dbo.transfers WITH (UPDLOCK) WHERE referenceNo = @ReferenceNo;
-    IF @id IS NULL BEGIN ROLLBACK; SET @ResultCode = 'TRANSFER_NOT_FOUND'; RETURN; END;
-    IF @status <> 'Completed' OR @type = 'Reversal' OR EXISTS (SELECT 1 FROM dbo.transfers WHERE reversalOfId = @id)
-       BEGIN ROLLBACK; SET @ResultCode = 'NOT_REVERSIBLE'; RETURN; END;
-    DECLARE @lock TABLE(accountId INT);
-    INSERT @lock SELECT accountId FROM dbo.accounts WITH (UPDLOCK, ROWLOCK) WHERE accountId IN (@src, @dst) ORDER BY accountId;
-    IF (SELECT balance FROM dbo.accounts WHERE accountId = @dst) < @amt AND @dst <> 1
-       BEGIN ROLLBACK; SET @ResultCode = 'INSUFFICIENT_FUNDS'; RETURN; END;
+    SET @ResultCode = CASE
+        WHEN @id IS NULL THEN 'TRANSFER_NOT_FOUND'
+        WHEN @status <> 'Completed' OR @type = 'Reversal' OR EXISTS (SELECT 1 FROM dbo.transfers WHERE reversalOfId = @id) THEN 'NOT_REVERSIBLE' END;
+    IF @ResultCode IS NULL
+    BEGIN
+        DECLARE @lock TABLE(accountId INT);
+        INSERT @lock SELECT accountId FROM dbo.accounts WITH (UPDLOCK, ROWLOCK) WHERE accountId IN (@src, @dst) ORDER BY accountId;
+        IF (SELECT balance FROM dbo.accounts WHERE accountId = @dst) < @amt AND @dst <> 1 SET @ResultCode = 'INSUFFICIENT_FUNDS';
+    END;
+    IF @ResultCode IS NOT NULL
+    BEGIN
+        IF @outerTran = 1 ROLLBACK TRAN reverse_transfer; ELSE ROLLBACK;
+        RETURN;
+    END;
     SET @ReversalRef = CONCAT('REV-', FORMAT(SYSDATETIME(), 'yyMMdd'), '-', RIGHT(CONVERT(VARCHAR(36), NEWID()), 8));
     INSERT dbo.transfers(referenceNo, transferType, sourceAccountId, destinationAccountId, amount, description, status, initiatedBy, reversalOfId, completedAt)
     VALUES (@ReversalRef, 'Reversal', @dst, @src, @amt, @Reason, 'Completed', @ActorUserId, @id, SYSDATETIME());
@@ -1715,7 +1727,7 @@ BEGIN
     UNION ALL SELECT @newId, @src, 'Credit', @amt, balance FROM dbo.accounts WHERE accountId = @src;
     DECLARE @revDetails NVARCHAR(MAX) = (SELECT @ReversalRef AS reversalRef, @amt AS amount, @Reason AS reason FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
     EXEC dbo.usp_WriteAudit @ActorUserId, 'TransferReversed', 'Transfer', @ReferenceNo, 'Success', @revDetails;
-    COMMIT;
+    IF @outerTran = 0 COMMIT;
     SET @ResultCode = 'OK';
 END;
 GO
@@ -3839,7 +3851,8 @@ SELECT tr.initiatedBy, NEWID(), tr.transferType,
        IIF(tr.status = 'Rejected', 'Rejected', 'Completed'), tr.rejectionCode, tr.transferId, tr.requestedAt
 FROM dbo.transfers tr JOIN @t x ON x.ref = tr.referenceNo;
 COMMIT;
-PRINT CONCAT('Transfers: ', (SELECT COUNT(*) FROM dbo.transfers), ', ledger rows: ', (SELECT COUNT(*) FROM dbo.ledger_entries));
+DECLARE @nTransfers INT = (SELECT COUNT(*) FROM dbo.transfers), @nLedger INT = (SELECT COUNT(*) FROM dbo.ledger_entries);
+PRINT CONCAT('Transfers: ', @nTransfers, ', ledger rows: ', @nLedger);
 GO
 
 GO

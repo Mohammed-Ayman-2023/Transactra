@@ -17,7 +17,7 @@ The goal of the project is to show that critical financial rules are enforced by
 - Concurrent requests never spend more money than an account is allowed to spend.
 - Every important decision and financial action can be traced to an actor, a time and an outcome.
 
-The system uses Microsoft SQL Server (tables, constraints, triggers, stored procedures, views) and an ASP.NET Core 8 MVC website in C#. All data is synthetic.
+The database was designed and first built on Microsoft SQL Server (tables, constraints, triggers, stored procedures, views). The delivered website is ASP.NET Core 8 MVC in C# and runs on **MySQL 8**, using a faithful port of the same schema, procedures and sample data (`sql/mysql/`). Both database editions build from scratch and pass their test suites (Section 5). All data is synthetic.
 
 This report combines the earlier deliverables (proposal and SRS, ERD report, schema, Phase 1 package) into the Analysis, Design and Implementation sections, followed by testing, the workload distribution and each member's role.
 
@@ -99,15 +99,17 @@ The full requirement text, the 26 use-case descriptions (UC-01–UC-26) and the 
 
 Transactra follows the MVC pattern:
 
-- **Model.** SQL Server holds the data *and* the business rules: constraints, triggers, stored procedures and views. C# repositories (`Data/*Repository.cs`) call procedures through ADO.NET (`Microsoft.Data.SqlClient`) using parameterised commands only.
+- **Model.** The database holds the data *and* the business rules: constraints, triggers, stored procedures and views. C# repositories (`Data/*Repository.cs`) call procedures through ADO.NET (`MySqlConnector` 3.0 for MySQL) using parameterised commands only.
 - **Controller.** One ASP.NET Core controller per screen group. Each is protected by `[Authorize(Roles = …)]` and passes the signed-in user's id to every procedure as `@ActorUserId`.
 - **View.** Razor views with Bootstrap and offline Chart.js. All forms carry an anti-forgery token.
 
-Every procedure returns a `@ResultCode` (`OK` or a rule code such as `INSUFFICIENT_FUNDS`), which the website turns into a friendly message. In the demo the website connects as the least-privilege login `transactra_web` (role `app_web`). It can execute procedures and read, but direct `INSERT`, `UPDATE` and `DELETE` on accounts, transfers, ledger entries, idempotency records, audit logs and case notes are denied.
+Every procedure returns a `@ResultCode` (`OK` or a rule code such as `INSUFFICIENT_FUNDS`), which the website turns into a friendly message. The website connects as a least-privilege account: `transactra_app` on MySQL (`sql/mysql/deploy/create_app_user.sql`, `SELECT` + `EXECUTE` only) or `transactra_web` (role `app_web`) on SQL Server. It can execute procedures and read, but it cannot `INSERT`, `UPDATE` or `DELETE` directly; every change goes through a procedure. This was verified by running every screen under such an account.
+
+![Figure 1. Layered architecture: every change passes through a stored procedure.](../diagrams/architecture.png)
 
 ## 3.2 Conceptual and logical model
 
-The SRS conceptual model has 22 classes. The final physical schema has **24 tables**, documented in `docs/02_ERDs_and_Schema.pdf` (Revision 2) and drawn in `docs/diagrams/transactra.drawio` (six pages generated from the SQL foreign keys).
+The SRS conceptual model has 22 classes. The final physical schema has **24 tables**, documented in `docs/02_ERDs_and_Schema.pdf` (Revision 2) and drawn in `docs/diagrams/transactra.drawio`. Figures 2 and 3 are generated from the 40 foreign keys of the built database (sources: `docs/diagrams/*.mmd`).
 
 | Group | Tables |
 |---|---|
@@ -125,6 +127,10 @@ The SRS conceptual model has 22 classes. The final physical schema has **24 tabl
 - A customer owns 0..* accounts. An account is exactly one subtype; the subtype tables reference `(accountId, accountType)`, so a savings row can only point to a savings account.
 - A transfer has one source and one destination account, and has exactly two ledger entries when posted (composite key `(transferId, entryType)`). A reversal references the transfer it reverses (`reversalOfId`, self-reference).
 - An alert is raised by one rule and linked to 0..* transfers (M:N through `alert_transfers`). A case groups alerts and has 0..* notes.
+
+![Figure 2. ER diagram: identity, onboarding and accounts.](../diagrams/erd_identity_onboarding_accounts.png)
+
+![Figure 3. ER diagram: money movement, compliance and oversight. Links from users to the actor columns of alerts, cases, notes, audit and reconciliation are omitted for readability.](../diagrams/erd_money_compliance_oversight.png)
 
 ## 3.3 Integrity design
 
@@ -152,14 +158,16 @@ The SRS conceptual model has 22 classes. The final physical schema has **24 tabl
 
 `build_database.sql` runs everything in order: schema (`01`–`04`), procedures and views (`00`–`60`), then seeds (`00` → `02` → `03` → `04`). Every procedure uses `CREATE OR ALTER`, and every seed checks before inserting, so the whole build can run twice without errors (NFR-11).
 
-| Object | Count |
-|---|---|
-| Tables | 24 |
-| Stored procedures | 52 |
-| Functions (`fn_MaskName`, `fn_HasActiveRole`) | 2 |
-| Views | 9 |
-| Triggers | 3 |
-| Application queries (Phase 1 catalog) | 78 |
+| Object | SQL Server | MySQL 8 |
+|---|---|---|
+| Tables | 24 | 24 |
+| Stored procedures | 52 | 53 |
+| Functions | 2 | 5 |
+| Views | 9 | 10 |
+| Triggers | 3 (`INSTEAD OF`) | 6 (`BEFORE UPDATE` / `BEFORE DELETE`) |
+| Application queries (Phase 1 catalog) | 78 | 78 |
+
+The MySQL edition (`build_database_mysql.sql`, sources in `sql/mysql/`) is a direct port. MySQL has no `INSTEAD OF` triggers, so each append-only table gets one `BEFORE UPDATE` and one `BEFORE DELETE` trigger that raise an error, and small helper functions replace T-SQL built-ins.
 
 **Sample data.** Every table is populated: 8 staff and 43 customer users, 40 customers and applications, 92 documents, 65 accounts, 291 transfers with 532 ledger rows, 30 alerts, 8 cases with 32 notes, audit events, and reconciliation runs including a planted exception. The 19 planted fraud patterns (fan-in, velocity, large and round amounts) are defined in a shared seed contract, so the compliance seed links alerts to real transfers.
 
@@ -187,7 +195,17 @@ The screens are Application and Status, Review queue, Detail and screening, Deci
 
 Details: `docs/report/compliance_oversight.md`.
 
-## 4.5 Integration
+## 4.5 User interface
+
+The website uses one dark design system (`wwwroot/css/transactra.css`): black and deep-emerald backgrounds, mint accents, pill buttons and card-style accounts. Every form is validated twice: in the browser and on the server with data annotations and `ModelState` (63 validation rules across 18 forms), and again in the database by the procedure, whose result code the screen shows in plain words.
+
+![Figure 4. Customer view: My accounts.](../images/my-accounts.png)
+
+![Figure 5. Send money, with validation.](../images/send-money.png)
+
+![Figure 6. Administrator dashboard.](../images/dashboard.png)
+
+## 4.6 Integration
 
 The three branches were merged into one tree. Ammar's branch already contained Youssef's work, so it was the base, and the access and transfer module was added on top. Integration points checked:
 
@@ -200,12 +218,15 @@ The three branches were merged into one tree. Ammar's branch already contained Y
 
 # 5. Testing and evaluation
 
-| Suite | Scope | Result |
+| Suite (in `tests/sql/`) | Scope | Result |
 |---|---|---|
-| `tests/sql/onboarding_accounts_tests.sql` | Underage and duplicate applications, unresolved matches, all account types, limits, funded closure, deposit replay | Passed twice (LocalDB) |
-| `tests/sql/compliance_tests.sql` | Seeds, users, fraud rules, alerts, cases, reports, reconciliation, history | 34 / 34 PASS |
-| `tests/sql/transfers_tests.sql` | Double entry, retry, key conflict, limits, ownership, reversal, double reversal, reconciliation, audit JSON, lockout | *Final run result* |
-| `tests/sql/nfr_tests.sql` | NFR-01, 02, 04, 05, 06, 07, 08 | *Final run result* |
+| `onboarding_accounts_tests.sql` | Underage and duplicate applications, unresolved matches, all account types, limits, funded closure, deposit replay | All PASS |
+| `compliance_tests.sql` | Seeds, users, fraud rules, alerts, cases, reports, reconciliation, history | 34 / 34 PASS |
+| `transfers_tests.sql` | Double entry, retry, key conflict, limits, ownership, reversal, non-admin reversal, double reversal, reconciliation, audit JSON, lockout | 11 / 11 PASS |
+| `nfr_tests.sql` | NFR-01, 02, 04, 05, 06, 07, 08 | 19 / 19 PASS |
+| `mysql/transfers_compliance_tests.sql` | The same rules on MySQL: double entry, retry, insufficient funds, reversal and its permission, fraud alerts, reconciliation, append-only triggers | 21 / 21 PASS |
+| Least-privilege run | Every screen signed in as `transactra_app` (`SELECT` + `EXECUTE` only) | All pages work |
+| Input validation | Sign-up and Send money with invalid input | Each field error shown; nothing written |
 | Website build | `dotnet build` | 0 errors, 0 warnings |
 | Authorization matrix | 20 screens × 5 user classes | 100% of prohibited attempts denied |
 | Anti-forgery, `/Dev` in Production | POST without token; persona page | 400; 404 |
@@ -214,13 +235,24 @@ The three branches were merged into one tree. Ammar's branch already contained Y
 
 Preparing the final tests found seven integration defects: audit details that were not JSON, rejection cases that broke table rules, reversal of a reversal, a reserved word in the transfer seed, a direct table update, two role mismatches with the SRS, and missing view imports. All seven were fixed before submission (`tests/nfr_checklist.md`).
 
+**Final verification (23 December 2026).** Both editions were rebuilt from empty databases (SQL Server 2019 LocalDB with `sqlcmd -I`, MySQL 8.4.9) and every suite was run. This found and fixed six more problems:
+
+1. A `PRINT` with a subquery at the end of the SQL Server transfer seed is a compile error, so the whole batch failed and no transfers were loaded. It now prints from variables (also fixed in the one-file Phase 1 script and its generator).
+2. The same `PRINT` error in `nfr_tests.sql`, and three NFR batches whose results were lost when their `ROLLBACK` cleared a temporary table. Results are now kept in table variables.
+3. Compliance test 17 depended on a fixture made by another test file; it now falls back to a seeded transfer.
+4. `usp_ReverseTransfer` used a plain `ROLLBACK`, which undid a caller's open transaction. It now uses a savepoint when called inside a transaction.
+5. `usp_ReverseTransfer` relied on the website to check that the actor is an administrator; the check is now also in the procedure (`FORBIDDEN`) on both editions, with a test.
+6. The MySQL insufficient-funds test was informational only; it is now a real assertion (rejected, balance unchanged, no ledger rows).
+
 # 6. Phase 1 deliverables
 
 `deliverables/phase1/` contains:
 
 - `Transactra_Create_and_Seed.sql`: the whole database and sample data in one script.
 - `Transactra_Queries.sql`: all 78 application queries, each with sample parameters; writes are rolled back.
-- `Transactra.bak`: database backup.
+- `Transactra.bak`: SQL Server backup of a fresh build with all sample data (checked with `RESTORE VERIFYONLY` and a test restore).
+
+The one-shot MySQL build is `build_database_mysql.sql` in the project root.
 
 # 7. Workload distribution and roles
 
@@ -234,10 +266,15 @@ All three members took part in the final run-through, each recorded their own pa
 
 # 8. How to run
 
-1. SQL Server 2019 or later. Open `build_database.sql` in SSMS with **Query > SQLCMD Mode** on and run it.
-2. Optional least-privilege login: `sql/deploy/create_web_login.sql`.
-3. .NET 8 SDK: `dotnet run --project src/Transactra.Web`. In Development, `/Dev` switches between personas; in Production, sign in at `/Account/Login`.
-4. Run the four files in `tests/sql/`; every line should print PASS.
+**MySQL (the delivered website):**
+
+1. MySQL 8: `mysql -u root -p < build_database_mysql.sql` (from the project root).
+2. Optional least-privilege account: edit the password in `sql/mysql/deploy/create_app_user.sql` and run it.
+3. Store the connection string as a user secret: `dotnet user-secrets set ConnectionStrings:TransactraMySql "Server=localhost;Database=Transactra;User ID=…;Password=…;AllowPublicKeyRetrieval=True" --project src/Transactra.Web`.
+4. .NET 8 SDK: `dotnet run --project src/Transactra.Web`. In Development, `/Dev` switches between personas; in Production, sign in at `/Account/Login`.
+5. Tests: `tests/sql/mysql/transfers_compliance_tests.sql` should end with `Failures: 0`.
+
+**SQL Server (reference design):** run `build_database.sql` with `sqlcmd -I -i build_database.sql` (or SSMS in SQLCMD mode), or restore `deliverables/phase1/Transactra.bak`. Then run the four files in `tests/sql/`; every line should print PASS.
 
 # 9. Limitations and future work
 

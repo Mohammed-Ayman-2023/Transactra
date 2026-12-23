@@ -1,0 +1,110 @@
+erDiagram
+    alerts ||--o{ alert_transfers : "alertId"
+    transfers ||--o{ alert_transfers : "transferId"
+    accounts ||--o{ alerts : "accountId"
+    compliance_cases |o--o{ alerts : "caseId"
+    fraud_rules ||--o{ alerts : "ruleId"
+    compliance_cases ||--o{ case_notes : "caseId"
+    transfers |o--o{ idempotency_records : "transferId"
+    users ||--o{ idempotency_records : "userId"
+    accounts ||--o{ ledger_entries : "accountId"
+    transfers ||--o{ ledger_entries : "transferId"
+    accounts |o--o{ reconciliation_exceptions : "accountId"
+    reconciliation_runs ||--o{ reconciliation_exceptions : "runId"
+    transfers |o--o{ reconciliation_exceptions : "transferId"
+    accounts ||--o{ transfers : "destinationAccountId"
+    users ||--o{ transfers : "initiatedBy"
+    transfers |o--o{ transfers : "reversalOfId"
+    accounts ||--o{ transfers : "sourceAccountId"
+    users {
+        int userId PK
+        string email UK
+        string displayName
+        string status
+    }
+    accounts {
+        int accountId PK
+        string accountNumber UK
+        int customerId FK
+        string accountType
+        string status
+        decimal balance
+        int openCheckingCustomerId UK
+        int openWalletCustomerId UK
+    }
+    transfers {
+        bigint transferId PK
+        string referenceNo UK
+        string transferType
+        int sourceAccountId FK
+        int destinationAccountId FK
+        decimal amount
+        string status
+        int initiatedBy FK
+        bigint reversalOfId FK
+        bigint activeReversalOfId UK
+    }
+    ledger_entries {
+        bigint entryId UK
+        bigint transferId PK,FK
+        int accountId FK
+        string entryType PK
+        decimal amount
+        decimal balanceAfter
+    }
+    idempotency_records {
+        int userId PK,FK
+        string idempotencyKey PK
+        binary requestHash
+        bigint transferId FK
+    }
+    fraud_rules {
+        int ruleId PK
+        string code UK
+        string name
+        string severity
+    }
+    alerts {
+        int alertId PK
+        int ruleId FK
+        int accountId FK
+        int caseId FK
+        string severity
+        string status
+        int closedBy FK
+    }
+    alert_transfers {
+        int alertId PK,FK
+        bigint transferId PK,FK
+    }
+    compliance_cases {
+        int caseId PK
+        string caseNumber UK
+        string status
+        int assignedTo FK
+        int openedBy FK
+    }
+    case_notes {
+        int noteId PK
+        int caseId FK
+        int writtenBy FK
+        string actionType
+    }
+    audit_logs {
+        bigint auditId PK
+        int performedBy FK
+        string actionType
+        string outcome
+    }
+    reconciliation_runs {
+        int runId PK
+        int runBy FK
+        string status
+        int runningFlag UK
+    }
+    reconciliation_exceptions {
+        int exceptionId PK
+        int runId FK
+        int accountId FK
+        bigint transferId FK
+    }

@@ -1008,6 +1008,11 @@ proc: BEGIN
     DECLARE vNewId BIGINT;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
     SET pReversalRef = NULL;
+    -- FR-20: only an active administrator may reverse (enforced here, not only by the website).
+    IF NOT fn_HasActiveRole(pActorUserId, 'Administrator') THEN
+        SET pResultCode = 'FORBIDDEN';
+        LEAVE proc;
+    END IF;
     IF pReason IS NULL OR CHAR_LENGTH(TRIM(pReason)) < 10 THEN
         SET pResultCode = 'REASON_REQUIRED';
         LEAVE proc;

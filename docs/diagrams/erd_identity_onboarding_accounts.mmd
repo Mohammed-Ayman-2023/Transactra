@@ -1,0 +1,98 @@
+erDiagram
+    customers |o--o{ accounts : "customerId"
+    accounts ||--o| checking_accounts : "accountId/accountType"
+    kyc_tiers |o--o{ customers : "tierId"
+    users ||--o| customers : "userId"
+    customers ||--o{ kyc_applications : "customerId"
+    users |o--o{ kyc_applications : "decidedBy"
+    users |o--o{ kyc_applications : "reviewedBy"
+    kyc_applications ||--o{ kyc_documents : "applicationId"
+    accounts ||--o| savings_accounts : "accountId/accountType"
+    kyc_applications ||--o{ screening_results : "applicationId"
+    users |o--o{ screening_results : "dispositionedBy"
+    watchlist_entries |o--o{ screening_results : "entryId"
+    users ||--o{ screening_results : "runBy"
+    users |o--o{ user_roles : "assignedBy"
+    roles ||--o{ user_roles : "roleId"
+    users ||--o{ user_roles : "userId"
+    accounts ||--o| wallet_accounts : "accountId/accountType"
+    users {
+        int userId PK
+        string email UK
+        string displayName
+        string status
+    }
+    roles {
+        int roleId PK
+        string name UK
+    }
+    user_roles {
+        int userId PK,FK
+        int roleId PK,FK
+        int assignedBy FK
+    }
+    kyc_tiers {
+        int tierId PK
+        string name UK
+        decimal maxSingleTransfer
+        decimal dailyTransferLimit
+    }
+    customers {
+        int customerId PK
+        int userId FK,UK
+        string fullName
+        string identityRef UK
+        string riskLevel
+        int tierId FK
+        string status
+    }
+    kyc_applications {
+        int applicationId PK
+        string referenceNo UK
+        int customerId FK
+        string status
+        int reviewedBy FK
+        int decidedBy FK
+        int inProgressCustomerId UK
+    }
+    kyc_documents {
+        int applicationId PK,FK
+        string documentType PK
+    }
+    screening_results {
+        int screeningId PK
+        int applicationId FK
+        int runBy FK
+        string outcome
+        int entryId FK
+        int dispositionedBy FK
+    }
+    watchlist_entries {
+        int entryId PK
+        string fullName
+    }
+    accounts {
+        int accountId PK
+        string accountNumber UK
+        int customerId FK
+        string accountType
+        string status
+        decimal balance
+        int openCheckingCustomerId UK
+        int openWalletCustomerId UK
+    }
+    checking_accounts {
+        int accountId PK,FK
+        string accountType FK
+        decimal overdraftLimit
+    }
+    savings_accounts {
+        int accountId PK,FK
+        string accountType FK
+        int monthlyWithdrawalLimit
+    }
+    wallet_accounts {
+        int accountId PK,FK
+        string accountType FK
+        decimal maxBalance
+    }

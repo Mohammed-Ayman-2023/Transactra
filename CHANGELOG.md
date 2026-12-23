@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.1 (23 December 2026): final verification
+
+Both database editions were rebuilt from empty databases (SQL Server 2019 LocalDB, MySQL 8.4.9) and every test suite was run. Results: SQL Server transfers 11/11, compliance 34/34, NFR 19/19, onboarding all PASS; MySQL 21/21.
+
+**Fixed**
+- SQL Server transfer seed: a `PRINT` with a subquery stopped the batch, so no transfers were loaded (also in the one-file Phase 1 script and `tools/seed/gen_transfers.py`).
+- `nfr_tests.sql`: the same `PRINT` error, and NFR-04/06/08 results lost on `ROLLBACK`; results now kept in table variables.
+- `compliance_tests.sql`: test 17 no longer depends on another file's fixture.
+- `usp_ReverseTransfer` (SQL Server): uses a savepoint when called inside a transaction instead of rolling back the caller's work.
+- `usp_ReverseTransfer` (both editions): checks in the database that the actor is an administrator (`FORBIDDEN`), with a test.
+- MySQL insufficient-funds test is now a real assertion.
+
+**Added**
+- `deliverables/phase1/Transactra.bak` (SQL Server backup, verified by test restore).
+- ER diagrams and architecture figure generated from the built database (`docs/diagrams/`).
+- Final report updated with real results, the MySQL edition and figures; Word version rebuilt (`tools/report/md2docx.js`).
+
 ## v1.0.0 (December 2026): final release
 
 The final, integrated version of Transactra, presented and discussed as the CSAI 202 final project. Release commit: `3de522b`.

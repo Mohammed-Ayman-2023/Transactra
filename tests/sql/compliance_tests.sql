@@ -157,6 +157,8 @@ SELECT @tFan   = transferId FROM dbo.transfers WHERE referenceNo = 'TRX-SEED-FAN
 SELECT @tNew   = transferId FROM dbo.transfers WHERE referenceNo = 'TRX-SCRATCH-NEW-1';
 SELECT @tRnd   = transferId FROM dbo.transfers WHERE referenceNo = 'TRX-SEED-ROUND-3';
 SELECT @tOrd   = transferId FROM dbo.transfers WHERE referenceNo = 'TRX-SCRATCH-ORD-01';
+-- Official seed (no scratch fixture): use an ordinary small internal transfer that matches no rule.
+IF @tOrd IS NULL SELECT @tOrd = transferId FROM dbo.transfers WHERE referenceNo = 'TRX-INT-0003';
 
 -- Negative check: ordinary transfer raises 0 alerts
 EXEC dbo.usp_EvaluateFraudRules @tOrd, @ac OUTPUT, @rc OUTPUT;

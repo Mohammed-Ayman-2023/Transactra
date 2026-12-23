@@ -5,6 +5,8 @@
 | [Software requirements specification](01_SRS.pdf) | Original course SRS. The schema differences are recorded below. |
 | [ERDs and schema](02_ERDs_and_Schema.pdf) | Revision 2. The table and relationship inventories match the SQL schema. |
 | [Editable diagrams](diagrams/transactra.drawio) | Six diagram pages rebuilt from the SQL foreign keys. |
+| [ER diagrams](diagrams/erd_identity_onboarding_accounts.png) | Crow's-foot ER diagrams generated from the built database ([identity, onboarding, accounts](diagrams/erd_identity_onboarding_accounts.png); [money, compliance, oversight](diagrams/erd_money_compliance_oversight.png)); Mermaid sources alongside. |
+| [Architecture](diagrams/architecture.png) | Layer diagram used in the final report. |
 | [Onboarding and accounts report](report/onboarding_accounts.md) | Query evidence, implementation, validation, demo and workload. |
 | [Compliance and oversight report](report/compliance_oversight.md) | Ammar's implementation and verification evidence. |
 | [Access and transfers report](report/access_transfers.md) | Mohammed's implementation and verification evidence. |

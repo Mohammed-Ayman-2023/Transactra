@@ -147,7 +147,8 @@ SELECT tr.initiatedBy, NEWID(), tr.transferType,
        IIF(tr.status = 'Rejected', 'Rejected', 'Completed'), tr.rejectionCode, tr.transferId, tr.requestedAt
 FROM dbo.transfers tr JOIN @t x ON x.ref = tr.referenceNo;
 COMMIT;
-PRINT CONCAT('Transfers: ', (SELECT COUNT(*) FROM dbo.transfers), ', ledger rows: ', (SELECT COUNT(*) FROM dbo.ledger_entries));
+DECLARE @nTransfers INT = (SELECT COUNT(*) FROM dbo.transfers), @nLedger INT = (SELECT COUNT(*) FROM dbo.ledger_entries);
+PRINT CONCAT('Transfers: ', @nTransfers, ', ledger rows: ', @nLedger);
 GO
 """)
 open(sys.argv[1], 'w').write(''.join(out))

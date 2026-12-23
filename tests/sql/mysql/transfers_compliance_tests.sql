@@ -18,6 +18,7 @@ BEGIN
     DECLARE vN, vBefore, vI, vAlerts, vAlertId, vCaseId, vRunId INT;
     DECLARE vCaseNumber VARCHAR(15);
     DECLARE vTransferId BIGINT;
+    DECLARE vAcc, vUid INT;
 
     DROP TEMPORARY TABLE IF EXISTS test_results;
     CREATE TEMPORARY TABLE test_results (n INT AUTO_INCREMENT PRIMARY KEY, result VARCHAR(200));
@@ -49,12 +50,24 @@ BEGIN
         INSERT INTO test_results(result) VALUES ('PASS 4 single limit');
     ELSE INSERT INTO test_results(result) VALUES (CONCAT('FAIL 4 ', COALESCE(vCode, 'NULL'))); SET vFail = vFail + 1; END IF;
 
-    -- 5 more than the balance -> INSUFFICIENT_FUNDS (informational, as in the T-SQL test)
+    -- 5 more than balance + overdraft (but within the tier's single limit) -> INSUFFICIENT_FUNDS, balance unchanged, no ledger.
+    --   The account is chosen so that only the funds rule can reject the transfer.
+    SELECT a.accountId, a.balance, c.userId, a.balance + ca.overdraftLimit + 1
+      INTO vAcc, vBal, vUid, vTooMuch
+      FROM accounts a
+      JOIN customers c ON c.customerId = a.customerId
+      JOIN kyc_tiers kt ON kt.tierId = c.tierId
+      JOIN checking_accounts ca ON ca.accountId = a.accountId
+     WHERE a.status = 'Active' AND a.balance > 10 AND a.accountNumber <> '100000000002'
+       AND a.balance + ca.overdraftLimit + 1 < kt.maxSingleTransfer
+     ORDER BY a.balance LIMIT 1;
     SET vKey = UUID();
-    SET vBal = (SELECT balance FROM accounts WHERE accountId = 27);
-    SET vTooMuch = IF(vBal + 1 > 4999, 4999, vBal + 1);
-    CALL usp_TransferFunds(34, 27, '100000000002', vTooMuch, 'test', vKey, vRef, vBal, vCode);
-    INSERT INTO test_results(result) VALUES (CONCAT('INFO 5 code=', COALESCE(vCode, 'NULL')));
+    CALL usp_TransferFunds(vUid, vAcc, '100000000002', vTooMuch, 'test', vKey, vRef, vBal, vCode);
+    IF vCode = 'INSUFFICIENT_FUNDS'
+       AND (SELECT balance FROM accounts WHERE accountId = vAcc) = vTooMuch - 1 - (SELECT overdraftLimit FROM checking_accounts WHERE accountId = vAcc)
+       AND NOT EXISTS (SELECT 1 FROM ledger_entries le JOIN transfers t ON t.transferId = le.transferId WHERE t.referenceNo = vRef) THEN
+        INSERT INTO test_results(result) VALUES ('PASS 5 insufficient funds');
+    ELSE INSERT INTO test_results(result) VALUES (CONCAT('FAIL 5 ', COALESCE(vCode, 'NULL'))); SET vFail = vFail + 1; END IF;
 
     -- 6 someone else's account -> NOT_ACCOUNT_OWNER
     SET vKey = UUID();
@@ -70,6 +83,10 @@ BEGIN
     CALL usp_ReverseTransfer(1, vRef1, 'Customer dispute test', vRev, vCode);
     IF vCode = 'NOT_REVERSIBLE' THEN INSERT INTO test_results(result) VALUES ('PASS 8 no double reversal');
     ELSE INSERT INTO test_results(result) VALUES (CONCAT('FAIL 8 ', COALESCE(vCode, 'NULL'))); SET vFail = vFail + 1; END IF;
+    -- 8b only an administrator may reverse (customer 9 tries to reverse its own transfer)
+    CALL usp_ReverseTransfer(9, vRef1, 'Customer tries to reverse', vRev, vCode);
+    IF vCode = 'FORBIDDEN' THEN INSERT INTO test_results(result) VALUES ('PASS 8b reversal is admin-only');
+    ELSE INSERT INTO test_results(result) VALUES (CONCAT('FAIL 8b ', COALESCE(vCode, 'NULL'))); SET vFail = vFail + 1; END IF;
 
     -- 11 deposit by an operations officer posts a funding Debit + customer Credit
     SET vKey = UUID();

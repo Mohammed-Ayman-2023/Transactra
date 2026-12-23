@@ -15,6 +15,8 @@ GO
 -- NFR-04 Reliability and idempotency (stress version of #23)
 -- ---------------------------------------------------------------------
 SET XACT_ABORT ON;
+-- Results are staged in a table variable: unlike #r, it keeps its rows when the test transaction is rolled back.
+DECLARE @res TABLE (nfr VARCHAR(8), test NVARCHAR(150), passed BIT, detail NVARCHAR(300));
 BEGIN TRAN;
 DECLARE @key UNIQUEIDENTIFIER = NEWID(), @ref VARCHAR(20), @bal DECIMAL(18,2), @code VARCHAR(30), @i INT = 0,
         @t0 INT = (SELECT COUNT(*) FROM dbo.transfers), @l0 INT = (SELECT COUNT(*) FROM dbo.ledger_entries);
@@ -23,15 +25,16 @@ BEGIN
     EXEC dbo.usp_TransferFunds 9, 2, '100000000012', 75.00, N'NFR-04 replay', @key, @ref OUTPUT, @bal OUTPUT, @code OUTPUT;
     SET @i += 1;
 END;
-INSERT #r SELECT 'NFR-04', N'100 calls with one key -> exactly 1 transfer and 2 ledger rows',
+INSERT @res SELECT 'NFR-04', N'100 calls with one key -> exactly 1 transfer and 2 ledger rows',
     IIF((SELECT COUNT(*) FROM dbo.transfers) - @t0 = 1 AND (SELECT COUNT(*) FROM dbo.ledger_entries) - @l0 = 2, 1, 0),
     CONCAT(N'new transfers=', (SELECT COUNT(*) FROM dbo.transfers) - @t0, N', new ledger rows=', (SELECT COUNT(*) FROM dbo.ledger_entries) - @l0, N', last code=', @code);
 DECLARE @balBefore DECIMAL(18,2) = (SELECT balance FROM dbo.accounts WHERE accountId = 2);
 EXEC dbo.usp_TransferFunds 9, 2, '100000000012', 999.00, N'NFR-04 replay', @key, @ref OUTPUT, @bal OUTPUT, @code OUTPUT;
-INSERT #r SELECT 'NFR-04', N'Same key, different amount -> IDEMPOTENCY_CONFLICT and nothing changes',
+INSERT @res SELECT 'NFR-04', N'Same key, different amount -> IDEMPOTENCY_CONFLICT and nothing changes',
     IIF(@code = 'IDEMPOTENCY_CONFLICT' AND (SELECT balance FROM dbo.accounts WHERE accountId = 2) = @balBefore
         AND (SELECT COUNT(*) FROM dbo.transfers) - @t0 = 1, 1, 0), CONCAT(N'code=', @code);
 ROLLBACK;
+INSERT #r(nfr, test, passed, detail) SELECT nfr, test, passed, detail FROM @res;
 GO
 -- ---------------------------------------------------------------------
 -- NFR-01 Transactional integrity, NFR-02 ledger consistency (invariants)
@@ -107,15 +110,17 @@ GO
 -- NFR-06 Authorization: a procedure called with the wrong actor is denied and the denial is audited
 -- ---------------------------------------------------------------------
 SET XACT_ABORT ON;
+DECLARE @res TABLE (nfr VARCHAR(8), test NVARCHAR(150), passed BIT, detail NVARCHAR(300));
 BEGIN TRAN;
 DECLARE @key UNIQUEIDENTIFIER = NEWID(), @ref VARCHAR(20), @bal DECIMAL(18,2), @code VARCHAR(30),
         @a0 BIGINT = (SELECT ISNULL(MAX(auditId), 0) FROM dbo.audit_logs), @t0 INT = (SELECT COUNT(*) FROM dbo.transfers);
 EXEC dbo.usp_TransferFunds 10, 2, '100000000012', 10.00, N'NFR-06 wrong actor', @key, @ref OUTPUT, @bal OUTPUT, @code OUTPUT;   -- account 2 belongs to user 9
-INSERT #r SELECT 'NFR-06', N'Wrong @ActorUserId on usp_TransferFunds -> NOT_ACCOUNT_OWNER, no transfer, balance not revealed',
+INSERT @res SELECT 'NFR-06', N'Wrong @ActorUserId on usp_TransferFunds -> NOT_ACCOUNT_OWNER, no transfer, balance not revealed',
     IIF(@code = 'NOT_ACCOUNT_OWNER' AND (SELECT COUNT(*) FROM dbo.transfers) = @t0 AND @bal IS NULL, 1, 0), CONCAT(N'code=', @code);
-INSERT #r SELECT 'NFR-06', N'The denial is audited (outcome Denied, actor 10)',
+INSERT @res SELECT 'NFR-06', N'The denial is audited (outcome Denied, actor 10)',
     IIF(EXISTS (SELECT 1 FROM dbo.audit_logs WHERE auditId > @a0 AND performedBy = 10 AND outcome = 'Denied' AND actionType = 'TransferRejected'), 1, 0), N'';
 ROLLBACK;
+INSERT #r(nfr, test, passed, detail) SELECT nfr, test, passed, detail FROM @res;
 GO
 -- ---------------------------------------------------------------------
 -- NFR-07 Privacy
@@ -132,16 +137,18 @@ GO
 -- NFR-08 Auditability
 -- ---------------------------------------------------------------------
 SET XACT_ABORT ON;
+DECLARE @res TABLE (nfr VARCHAR(8), test NVARCHAR(150), passed BIT, detail NVARCHAR(300));
 BEGIN TRAN;
 DECLARE @key UNIQUEIDENTIFIER = NEWID(), @ref VARCHAR(20), @bal DECIMAL(18,2), @code VARCHAR(30), @rev VARCHAR(20);
 EXEC dbo.usp_TransferFunds 9, 2, '100000000012', 20.00, N'NFR-08 audit', @key, @ref OUTPUT, @bal OUTPUT, @code OUTPUT;
-INSERT #r SELECT 'NFR-08', N'A completed transfer writes exactly one complete audit row',
+INSERT @res SELECT 'NFR-08', N'A completed transfer writes exactly one complete audit row',
     IIF((SELECT COUNT(*) FROM dbo.audit_logs WHERE entityId = @ref AND actionType = 'TransferCompleted'
          AND performedBy = 9 AND outcome = 'Success' AND occurredAt IS NOT NULL) = 1, 1, 0), CONCAT(N'ref=', @ref);
 EXEC dbo.usp_ReverseTransfer 1, @ref, N'NFR-08 reversal evidence', @rev OUTPUT, @code OUTPUT;
-INSERT #r SELECT 'NFR-08', N'A reversal writes exactly one audit row with JSON details',
+INSERT @res SELECT 'NFR-08', N'A reversal writes exactly one audit row with JSON details',
     IIF((SELECT COUNT(*) FROM dbo.audit_logs WHERE entityId = @ref AND actionType = 'TransferReversed' AND ISJSON(details) = 1) = 1, 1, 0), CONCAT(N'code=', @code);
-ROLLBACK;
+IF @@TRANCOUNT > 0 ROLLBACK;
+INSERT #r(nfr, test, passed, detail) SELECT nfr, test, passed, detail FROM @res;
 GO
 SET XACT_ABORT OFF;
 DECLARE @u INT = 0, @d INT = 0, @lu INT = 0;
@@ -156,5 +163,5 @@ INSERT #r SELECT 'NFR-08', N'UPDATE on ledger_entries fails even as db_owner (tr
 GO
 -- ---------------------------------------------------------------------
 SELECT id, nfr, IIF(passed = 1, 'PASS', 'FAIL') AS result, test, detail FROM #r ORDER BY id;
-DECLARE @f INT = (SELECT COUNT(*) FROM #r WHERE passed = 0);
-PRINT CONCAT('NFR SQL tests: ', (SELECT COUNT(*) FROM #r) - @f, ' passed, ', @f, ' failed');
+DECLARE @f INT = (SELECT COUNT(*) FROM #r WHERE passed = 0), @n INT = (SELECT COUNT(*) FROM #r);
+PRINT CONCAT('NFR SQL tests: ', @n - @f, ' passed, ', @f, ' failed');
