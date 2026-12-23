@@ -1,0 +1,46 @@
+@inject IWebHostEnvironment Environment
+@{
+    // Sidebar for signed-in users: one section per role, same destinations as before.
+    var sections = new List<(string Title, List<(string Href, string Label, string Icon)> Items)>();
+    if (User.IsInRole("Customer"))
+        sections.Add(("Banking", [("/MyAccounts", "My accounts", "wallet"), ("/Transfers/Send", "Send money", "send"),
+            ("/Transfers/History", "Transfer history", "list"), ("/Application", "Application", "id")]));
+    if (User.IsInRole("OperationsOfficer"))
+        sections.Add(("Operations", [("/Onboarding/Queue", "Review queue", "inbox"), ("/Customers/Search", "Customers", "search"),
+            ("/Customers/Deposit", "Record deposit", "deposit")]));
+    if (User.IsInRole("ComplianceAnalyst"))
+        sections.Add(("Compliance", [("/Alerts", "Alerts", "bell"), ("/Cases", "Cases", "folder")]));
+    if (User.IsInRole("Administrator"))
+        sections.Add(("Administration", [("/Reports/Dashboard", "Dashboard", "dashboard"), ("/Users", "Users and roles", "users"),
+            ("/FraudRules", "Fraud rules", "shield"), ("/Tiers", "Tiers & limits", "sliders"), ("/Reconciliation", "Reconciliation", "scale"),
+            ("/AccountHistory", "Account history", "history"), ("/Reversals", "Reverse transfer", "undo"), ("/DemoData", "Demo data", "database")]));
+    var insight = new List<(string Href, string Label, string Icon)>();
+    if (User.IsInRole("OperationsOfficer") || User.IsInRole("ComplianceAnalyst") || User.IsInRole("Administrator")) insight.Add(("/Reports", "Reports", "chart"));
+    if (User.IsInRole("ComplianceAnalyst") || User.IsInRole("Administrator")) insight.Add(("/Audit", "Audit history", "file"));
+    if (insight.Count > 0) sections.Add(("Insight", insight));
+
+    // The current page is the longest link that prefixes the request path (so /Reports/Dashboard is not also /Reports).
+    var path = Context.Request.Path.Value ?? "/";
+    var current = sections.SelectMany(s => s.Items).Select(i => i.Href)
+        .Where(h => path.Equals(h, StringComparison.OrdinalIgnoreCase) || path.StartsWith(h + "/", StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(h => h.Length).FirstOrDefault();
+}
+<aside class="tx-sidebar" id="tx-sidebar" aria-label="Main menu">
+    <a class="tx-brand" href="/"><span class="tx-brand-mark" aria-hidden="true">T</span><span class="tx-brand-name">Transactra<small>Private Banking</small></span></a>
+    <nav class="tx-nav">
+        @foreach (var group in sections)
+        {
+            <div class="tx-nav-section">
+                <div class="tx-nav-label">@group.Title</div>
+                @foreach (var item in group.Items)
+                {
+                    <a href="@item.Href" aria-current="@(item.Href == current ? "page" : null)"><svg aria-hidden="true"><use href="#i-@item.Icon" /></svg>@item.Label</a>
+                }
+            </div>
+        }
+    </nav>
+    <div class="tx-sidebar-foot tx-nav">
+        <a href="/Account/ChangePassword" aria-current="@(path.StartsWith("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ? "page" : null)"><svg aria-hidden="true"><use href="#i-key" /></svg>Change password</a>
+        @if (Environment.IsDevelopment()) { <a href="/Dev"><svg aria-hidden="true"><use href="#i-persona" /></svg>Demo personas</a> }
+    </div>
+</aside>

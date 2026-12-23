@@ -1,0 +1,17 @@
+@model List<AccountActivity>
+@{ ViewData["Title"] = "Transfer history"; }
+<div class="tx-page-head"><div><div class="eyebrow mb-1"><a asp-action="Index">My accounts</a></div><h1>Transfer history</h1><p class="tabular">Account @ViewBag.AccountNumber</p></div></div>
+@if (Model.Count == 0) { <div class="card tx-empty"><svg aria-hidden="true"><use href="#i-list" /></svg><p class="mb-0">No posted transfers for this account.</p></div> }
+else
+{
+    <div class="table-responsive"><table class="table">
+        <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="money">Amount</th></tr></thead><tbody>
+        @foreach (var transfer in Model)
+        {
+            <tr><td class="text-nowrap">@transfer.When.ToString("dd MMM yyyy HH:mm")</td><td>@transfer.Reference</td><td>@transfer.Description</td>
+            <td class="money fw-semibold @(transfer.Outgoing ? "" : "text-success")">@Display.Money(transfer.Outgoing ? -transfer.Amount : transfer.Amount)</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+<a class="btn btn-light" asp-action="Index">Back to my accounts</a>

@@ -1,0 +1,8 @@
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status"><svg aria-hidden="true"><use href="#i-check-circle" /></svg><div>@message</div></div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert"><svg aria-hidden="true"><use href="#i-alert" /></svg><div>@error</div></div>
+}

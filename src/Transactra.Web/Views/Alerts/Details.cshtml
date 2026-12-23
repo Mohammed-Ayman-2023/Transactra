@@ -1,0 +1,37 @@
+@using Transactra.Web.Models.Compliance
+@model AlertDetailViewModel
+@{ var alert = Model.Alert; }
+<partial name="_OversightNav" />
+<h1>Alert detail</h1>
+<div asp-validation-summary="All"></div>
+<div class="card mb-3">
+    <h2>@Model.Rule.Name <span class="badge text-bg-secondary">@alert.Severity · @alert.Status</span></h2>
+    <p>@alert.Customer · @alert.Account · @alert.Created.ToString("dd MMM yyyy HH:mm")</p>
+    <p>@alert.Summary</p><p class="mb-0">@Model.Rule.Description</p>
+    @if (alert.Disposition != null) { <p class="mt-2 mb-0">@alert.Disposition · @alert.Reason</p> }
+</div>
+<h2>Linked transfers</h2>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Reference</th><th>Date</th><th>From</th><th>To</th><th class="money">Amount</th></tr></thead>
+<tbody>@foreach (var t in alert.Transfers) { <tr><td>@t.Reference</td><td>@t.When.ToString("dd MMM HH:mm")</td><td>@t.Source</td><td>@t.Destination</td><td class="money">@Display.Money(t.Amount)</td></tr> }</tbody>
+</table></div>
+@if (alert.CaseId is int id) { <p><a href="/Cases/Details/@id">View linked case @Model.CaseNumber</a></p> }
+@if (alert.Status != "Closed")
+{
+    <div class="row g-3"><div class="col-md">
+        <form method="post" asp-action="Close" class="card" data-confirm="Close this alert as a false positive?">
+<h2>Close as false positive</h2>
+            <input type="hidden" name="Id" value="@alert.Id">
+            <label for="closeReason">Reason</label><textarea class="form-control" id="closeReason" name="Reason" minlength="10" maxlength="500" required></textarea>
+            <div><button class="btn btn-primary mt-2">Close alert</button></div>
+        </form>
+    </div>
+    @if (alert.CaseId == null)
+    {
+        <div class="col-md"><form method="post" asp-controller="Cases" asp-action="Create" class="card" data-confirm="Open a compliance case for this alert?">
+            <h2>Open case</h2><input type="hidden" name="AlertId" value="@alert.Id">
+            <label for="title">Case title</label><input class="form-control" id="title" name="Title" required minlength="4" maxlength="100">
+            <div><button class="btn btn-primary mt-2">Open case</button></div>
+        </form></div>
+    }</div>
+}

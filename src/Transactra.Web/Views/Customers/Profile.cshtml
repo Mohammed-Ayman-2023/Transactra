@@ -1,0 +1,9 @@
+@model CustomerProfileViewModel
+@{ ViewData["Title"] = Model.Customer.Name; }
+<div class="tx-page-head">
+  <div><div class="eyebrow mb-1"><a href="/Customers/Search">Customer search</a></div><h1>@Model.Customer.Name</h1>
+  <p>@Model.Customer.Email · @Model.Customer.Phone · @Model.Customer.City</p>
+  <div class="d-flex flex-wrap gap-2 mt-2"><span class="@Display.Badge(Model.Customer.Status)">@Model.Customer.Status</span><span class="badge text-bg-secondary">Risk @(Model.Customer.Risk ?? "pending")</span><span class="badge text-bg-primary">Tier @(Model.Customer.Tier?.ToString() ?? "pending")</span></div></div>
+  @if (Model.Customer.Status == "Active") { <a class="btn btn-primary" asp-action="OpenAccount" asp-route-customerId="@Model.Customer.Id"><svg aria-hidden="true"><use href="#i-wallet" /></svg>Open account</a> }
+</div>
+<partial name="_AccountCards" model="Model"/>

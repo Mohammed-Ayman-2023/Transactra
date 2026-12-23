@@ -1,0 +1,9 @@
+@using Transactra.Web.Models.Users
+@model EditRolesForm
+<partial name="_OversightNav" />
+<h1>Edit staff roles</h1><p>@ViewBag.Name</p>
+<form method="post" asp-action="EditRoles" class="card" data-confirm="Replace the selected staff roles?">
+    <input asp-for="Id" type="hidden"><div asp-validation-summary="All"></div>
+    <fieldset class="mb-3"><legend class="h6">Staff roles</legend><partial name="_StaffRoles" model="Model.Roles" /></fieldset>
+    <div><button class="btn btn-primary">Save roles</button> <a asp-action="Index" class="btn btn-light">Cancel</a></div>
+</form>

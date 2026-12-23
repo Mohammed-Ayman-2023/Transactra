@@ -1,0 +1,66 @@
+@using Transactra.Web.Models.Compliance
+@model CaseDetailViewModel
+@{ var row = Model.Case; }
+<partial name="_OversightNav" />
+<h1>@row.Number</h1>
+<div class="card mb-3"><h2>@row.Title</h2>
+    <p>@row.Status · @row.Priority priority · @Model.Analysts.GetValueOrDefault(row.Assignee, "Unassigned")</p>
+    @if (row.Resolution != null) { <p class="mb-0"><strong>Resolution</strong> @row.Resolution</p> }
+</div>
+<div asp-validation-summary="All"></div>
+<div class="row g-3 mb-3">
+    <section class="col-lg-6"><div class="card h-100"><h2>Timeline</h2><ul class="list-group list-group-flush">
+        @foreach (var note in row.Notes.OrderByDescending(n => n.When))
+        {
+            <li class="list-group-item px-0"><strong>@note.Type</strong> <small>@note.By · @note.When.ToString("dd MMM HH:mm")</small>
+                <span class="d-block">@note.Text</span></li>
+        }
+    </ul></div></section>
+    <section class="col-lg-6"><div class="card h-100"><h2>Linked alerts</h2>
+        @foreach (var alert in Model.Alerts)
+        {
+            <p><a asp-controller="Alerts" asp-action="Details" asp-route-id="@alert.Id">@alert.Summary</a><br>
+                @alert.Status · @alert.Customer · @alert.Account · @Model.AccountStatuses.GetValueOrDefault(alert.Account, "Unavailable")</p>
+        }
+    </div></section>
+</div>
+<div class="row g-3">
+    <div class="col-md-6"><form method="post" asp-action="AddNote" class="card h-100">
+        <h2>Add note</h2><input type="hidden" name="Id" value="@row.Id">
+        <label for="note">Note</label><textarea id="note" class="form-control" name="Note" required maxlength="1000"></textarea>
+        <div><button class="btn btn-primary mt-2">Add note</button></div>
+    </form></div>
+    @if (!row.Finished)
+    {
+        <div class="col-md-6"><form method="post" asp-action="ChangeStatus" class="card h-100" data-confirm="Save the case status and apply any final decision to its open alerts?">
+            <h2>Change case status</h2><input type="hidden" name="Id" value="@row.Id">
+            <label for="status">Status</label><select id="status" class="form-select" name="Status">
+                @foreach (var status in new[] { "Open", "InReview", "Escalated", "Cleared", "Closed" })
+                { <option selected="@(status == row.Status)">@status</option> }
+            </select>
+            <label for="resolution">Resolution for Cleared or Closed</label><textarea id="resolution" class="form-control" name="Resolution" maxlength="1000"></textarea>
+            <div><button class="btn btn-primary mt-2">Change status</button></div>
+        </form></div>
+        <div class="col-md-6"><form method="post" asp-action="Reassign" class="card h-100" data-confirm="Reassign this case?">
+            <h2>Reassign case</h2><input type="hidden" name="Id" value="@row.Id">
+            <label for="analyst">Analyst</label><select id="analyst" class="form-select" name="Analyst">
+                @foreach (var analyst in Model.Analysts) { <option value="@analyst.Key" selected="@(analyst.Key == row.Assignee)">@analyst.Value</option> }
+            </select><div><button class="btn btn-primary mt-2">Reassign</button></div>
+        </form></div>
+        @if (row.Assignee == Model.Actor)
+        {
+            var eligible = Model.Alerts.Where(a => Model.AccountStatuses.GetValueOrDefault(a.Account) == "Active").DistinctBy(a => a.Account).ToList();
+            if (eligible.Count > 0)
+            {
+                <div class="col-md-6"><form method="post" asp-action="FreezeAccount" class="card h-100" data-confirm="Freeze the linked account?">
+                    <h2>Freeze linked account</h2><input type="hidden" name="Id" value="@row.Id">
+                    <label for="account">Account</label><select id="account" class="form-select" name="Account">
+                        @foreach (var alert in eligible) { <option value="@alert.Account">@alert.Customer · @alert.Account</option> }
+                    </select>
+                    <label for="freezeReason">Reason</label><textarea id="freezeReason" class="form-control" name="Reason" required minlength="10" maxlength="500"></textarea>
+                    <div><button class="btn btn-danger mt-2">Freeze account</button></div>
+                </form></div>
+            }
+        }
+    }
+</div>

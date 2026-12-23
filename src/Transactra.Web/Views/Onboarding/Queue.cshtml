@@ -1,0 +1,9 @@
+@model IReadOnlyList<QueueRow>
+@{QueueFilter f=ViewBag.Filter;}
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Operations</div><h1>Application queue</h1><p>Submitted and in-review applications awaiting a decision.</p></div></div><form class="card mb-3" method="get"><div class="row g-3 align-items-end">
+<div class="col-md"><label for="status">Status</label><select class="form-select" id="status" name="Status"><option value="">Both statuses</option>@foreach(var s in new[]{"Submitted","UnderReview"}){<option selected="@(f.Status==s)">@s</option>}</select></div>
+@foreach(var field in new[]{("From",f.From),("To",f.To)}){<div class="col-md"><label for="@field.Item1">@field.Item1</label><input class="form-control" id="@field.Item1" type="date" name="@field.Item1" value="@field.Item2?.ToString("yyyy-MM-dd")"></div>}
+<div class="col-md"><label><input type="checkbox" name="Mine" value="true" checked="@f.Mine"> Assigned to me</label></div><div class="col-auto"><button class="btn btn-primary">Filter</button></div></div></form>
+<div class="table-responsive"><table class="table"><thead><tr>@foreach(var h in new[]{"Applicant","City","Status","Submitted","Age","Revision","Reviewer","Screening"}){<th>@h</th>}</tr></thead><tbody>
+@foreach(var row in Model){var a=row.Application;<tr><td><a href="/Onboarding/Details/@a.Id">@a.Form.FullName</a><small class="d-block">@a.Reference</small></td><td>@a.Form.City</td><td><span class="@Display.Badge(a.Status)">@a.Status</span></td><td>@a.Submitted.ToString("dd MMM HH:mm")</td><td>@((int)(Display.Now-a.Submitted).TotalHours) h</td><td>@a.Revision</td><td>@(a.Reviewer==null?"Unassigned":"Operations officer")</td><td>@row.ScreeningState</td></tr>}</tbody></table></div>
+@if(Model.Count==0){<p>No applications match these filters.</p>}

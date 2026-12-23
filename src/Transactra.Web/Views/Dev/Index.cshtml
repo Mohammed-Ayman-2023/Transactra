@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = "Demo personas";
+    var blurbs = new Dictionary<int, string>
+    {
+        [1] = "Dashboard, users and roles, fraud rules, limits, reconciliation and reversals.",
+        [2] = "Reviews applications, screens applicants, opens accounts and records deposits.",
+        [5] = "Works the alert queue, opens and resolves cases, freezes linked accounts.",
+        [7] = "Administrator who also holds the compliance analyst role.",
+        [9] = "Approved Tier 3 customer with checking, savings and wallet accounts.",
+        [43] = "Applicant whose application is waiting in the review queue.",
+        [45] = "Applicant asked to resubmit with proof of address.",
+        [49] = "New sign-up who has not applied yet."
+    };
+    string Label(string role) => role switch { "OperationsOfficer" => "Operations officer", "ComplianceAnalyst" => "Compliance analyst", _ => role };
+}
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Development only</div><h1>Choose a demo persona</h1>
+<p>Sign in instantly as a seeded user to explore each role. This page is hidden outside Development.</p></div></div>
+<div class="row g-3">
+@foreach (var p in Transactra.Web.Controllers.DevController.Personas)
+{
+    var initials = string.Concat(p.Value.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    <div class="col-md-6 col-xl-4">
+        <form asp-action="Select" method="post" class="h-100"><input type="hidden" name="id" value="@p.Key">
+            <button class="card tx-persona"><span class="tx-avatar role-@p.Value.Role" aria-hidden="true">@initials</span>
+                <span><strong>@p.Value.Name</strong><span class="role">@Label(p.Value.Role) · user @p.Key</span><p>@blurbs.GetValueOrDefault(p.Key)</p></span>
+            </button>
+        </form>
+    </div>
+}
+</div>

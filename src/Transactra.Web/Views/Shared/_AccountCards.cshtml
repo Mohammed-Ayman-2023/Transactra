@@ -1,0 +1,59 @@
+@model CustomerProfileViewModel
+@if (Model.Accounts.Count == 0)
+{
+    <div class="card tx-empty"><svg aria-hidden="true"><use href="#i-wallet" /></svg><p class="mb-0">No accounts have been opened yet.</p></div>
+}
+<div class="row g-3">
+@foreach (var a in Model.Accounts)
+{
+    var remaining = a.RemainingToday ?? Math.Max(0, Model.DailyLimit - a.UsedToday);
+    <section class="col-lg-6">
+        <div class="card tx-account">
+            <div class="tx-account-head @a.Type.ToLowerInvariant()">
+                <span class="tx-account-chip" aria-hidden="true"></span>
+                <h2>@a.Type account <span class="@Display.Badge(a.Status)">@a.Status</span></h2>
+                <p class="tx-account-number" aria-label="Account number @a.Number">@string.Join(" ", Enumerable.Range(0, (a.Number.Length + 3) / 4).Select(i => a.Number.Substring(i * 4, Math.Min(4, a.Number.Length - i * 4))))</p>
+                <div class="tx-account-balance-label">Balance</div>
+                <div class="tx-account-balance">@a.Balance.ToString("N2") <small>EGP</small></div>
+            </div>
+            <div class="tx-account-body">
+                <div class="tx-limits">
+                    <div class="tx-limit"><span>Available balance</span><b>@Display.Money(a.Available)</b></div>
+                    <div class="tx-limit"><span>Remaining today</span><b>@Display.Money(remaining)</b></div>
+                    <div class="tx-limit"><span>Single transfer limit</span><b>@Display.Money(Model.SingleLimit)</b></div>
+                    <div class="tx-limit"><span>Daily limit</span><b>@Display.Money(Model.DailyLimit)</b></div>
+                    @if (a.Type == "Checking") { <div class="tx-limit"><span>Overdraft limit</span><b>@Display.Money(a.Overdraft)</b></div> }
+                    @if (a.Type == "Wallet") { <div class="tx-limit"><span>Wallet maximum</span><b>@Display.Money(a.WalletMax)</b></div> }
+                    @if (a.Type == "Savings") { <div class="tx-limit"><span>@(a.Interest ?? "Interest")</span><b>@a.WithdrawalsLeft withdrawals left this month</b></div> }
+                </div>
+                <div>
+                    <h3 class="eyebrow mb-1">Last five transfers</h3>
+                    @if (a.Activity.Count == 0) { <p class="small mb-0">No transfers yet.</p> }
+                    else
+                    {
+                        <ul class="tx-activity">
+                        @foreach (var t in a.Activity.OrderByDescending(t => t.When).Take(5))
+                        {
+                            <li><span class="tx-activity-icon @(t.Outgoing ? "out" : "")" aria-hidden="true"><svg><use href="#i-@(t.Outgoing ? "arrow-out" : "arrow-in")" /></svg></span>
+                                <span class="tx-activity-text">@t.Description<small>@t.When.ToString("dd MMM") · @t.Reference</small></span>
+                                <span class="tx-activity-amount @(t.Outgoing ? "" : "in")">@(t.Outgoing ? "−" : "+")@Display.Money(t.Amount)</span></li>
+                        }
+                        </ul>
+                    }
+                </div>
+                <div class="tx-account-actions">
+                    @if (User.IsInRole("Customer"))
+                    {
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="MyAccounts" asp-action="History" asp-route-number="@a.Number"><svg aria-hidden="true"><use href="#i-list" /></svg>View transfer history</a>
+                        @if (a.Status == "Active") { <a class="btn btn-primary btn-sm" href="/Transfers/Send"><svg aria-hidden="true"><use href="#i-send" /></svg>Send money</a> }
+                    }
+                    @if (User.IsInRole("OperationsOfficer") && a.Status != "Closed")
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-controller="Customers" asp-action="ChangeStatus" asp-route-number="@a.Number">Change account status</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}
+</div>

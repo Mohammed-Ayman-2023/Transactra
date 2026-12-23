@@ -1,0 +1,19 @@
+@using Transactra.Web.Data
+@model List<HistoryRow>
+@{ ViewData["Title"] = "Transfer history"; var accounts = (List<OwnAccount>)ViewBag.Accounts; }
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Transfers</div><h1>Transfer history</h1><p>Posted ledger entries for the selected account and period.</p></div>
+<a class="btn btn-primary" href="/Transfers/Send"><svg aria-hidden="true"><use href="#i-send" /></svg>Send money</a></div>
+<form class="card mb-3" method="get"><div class="row g-3 align-items-end">
+  <div class="col-md-5"><label for="accountId" style="margin-top:0">Account</label><select class="form-select" name="accountId" id="accountId">
+  @foreach (var a in accounts) { <option value="@a.AccountId" selected="@(a.AccountId == (int?)ViewBag.AccountId)">@a.AccountType @a.AccountNumber</option> }</select></div>
+  <div class="col-sm-6 col-md"><label for="from" style="margin-top:0">From</label><input class="form-control" type="date" name="from" id="from" value="@(((DateTime)ViewBag.From).ToString("yyyy-MM-dd"))"></div>
+  <div class="col-sm-6 col-md"><label for="to" style="margin-top:0">To</label><input class="form-control" type="date" name="to" id="to" value="@(((DateTime)ViewBag.To).ToString("yyyy-MM-dd"))"></div>
+  <div class="col-md-auto"><button class="btn btn-primary w-100">Show</button></div>
+</div></form>
+@if (Model.Count == 0) { <div class="card tx-empty"><svg aria-hidden="true"><use href="#i-list" /></svg><p class="mb-0">No transfers in this period.</p></div> }
+else {
+<div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Counterparty</th><th class="text-end">Amount</th><th class="text-end">Balance after</th><th>Status</th></tr></thead><tbody>
+@foreach (var r in Model) {
+  <tr><td class="text-nowrap">@Display.DateTime(r.At)</td><td><a asp-action="Receipt" asp-route-id="@r.ReferenceNo">@r.ReferenceNo</a></td><td>@r.Description</td><td>@r.Counterparty</td>
+  <td class="text-end money fw-semibold @(r.SignedAmount > 0 ? "text-success" : "")">@Display.SignedMoney(r.SignedAmount)</td><td class="text-end money">@Display.Money(r.BalanceAfter)</td><td><span class="@Display.Badge(r.Status)">@r.Status</span></td></tr> }
+</tbody></table></div>}

@@ -1,0 +1,39 @@
+@model ApplicationStatusViewModel
+@{ ViewData["Title"] = "Application status"; }
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Onboarding</div><h1>Application status</h1></div></div>
+@if (Model == null)
+{
+    <div class="card tx-empty"><svg aria-hidden="true"><use href="#i-id" /></svg><h2>Open your Transactra accounts</h2>
+    <p>You can start your first application. It takes a few minutes: your details and identity documents.</p><a class="btn btn-primary" href="/Application/Apply">Apply for an account</a></div>
+}
+else
+{
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <h2 class="d-flex align-items-center gap-2 flex-wrap">@Model.Reference <span class="@Display.Badge(Model.Status)">@Model.Status</span></h2>
+      <p>@Model.Form.FullName · Revision @Model.Revision</p>
+      <ol class="tx-activity" style="list-style:none">
+        @foreach (var step in Model.Timeline)
+        {
+            <li><span class="tx-activity-icon" aria-hidden="true"><svg><use href="#i-check" /></svg></span><span class="tx-activity-text">@step.Status<small>@step.When.ToString("dd MMM yyyy HH:mm")</small></span></li>
+        }
+      </ol>
+      @if (Model.Reason != null) { <div class="alert alert-warning mt-3 mb-0"><svg aria-hidden="true"><use href="#i-info" /></svg><div><strong>Officer’s reason</strong> @Model.Reason</div></div> }
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        @if (Model.Status == "Returned") { <a class="btn btn-primary" href="/Application/Edit">Correct and resubmit</a> }
+        @if (Model.Status == "Approved") { <a class="btn btn-primary" href="/MyAccounts">View my accounts</a> }
+        @if (Model.Status == "Rejected" && Model.Timeline.Last().When <= Display.Now.AddDays(-30)) { <a class="btn btn-primary" href="/Application/Apply">Start a new application</a> }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><h2>Documents</h2>
+      <ul class="tx-activity">@foreach (var d in Model.Form.Documents)
+      {
+          <li><span class="tx-activity-icon out" aria-hidden="true"><svg><use href="#i-file" /></svg></span><span class="tx-activity-text">@d.DocumentType<small>@d.ReferenceNumber · expires @d.ExpiryDate</small></span></li>
+      }</ul>
+    </div>
+  </div>
+</div>
+}

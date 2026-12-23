@@ -1,0 +1,11 @@
+@model List<(string Table, long Rows)>
+@{ ViewData["Title"] = "Demo data"; }
+<h1>Demo data</h1>
+<form class="card" asp-action="Generate" method="post" style="max-width:420px" data-confirm="Generate synthetic transfers?">
+  <label for="count">Number of synthetic transfers (1–200)</label><input class="form-control" type="number" id="count" name="count" min="1" max="200" value="20" required>
+  <div><button class="btn btn-primary mt-3">Generate</button></div>
+  <p class="small mt-2">Every generated transfer goes through the normal transfer procedure, so limits, ledger and fraud rules all apply.</p>
+</form>
+<h2>Rows per table</h2>
+<table class="table"><thead><tr><th>Table</th><th class="text-end">Rows</th></tr></thead><tbody>
+@foreach (var t in Model) { <tr><td>@t.Table</td><td class="text-end">@t.Rows</td></tr> }</tbody></table>

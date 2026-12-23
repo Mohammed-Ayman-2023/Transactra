@@ -1,0 +1,21 @@
+@using Transactra.Web.Models.Reports
+@model ReconciliationRunRow
+<partial name="_OversightNav" />
+<h1>Reconciliation run</h1>
+<p>@Model.When.ToString("dd MMM yyyy HH:mm") · @Model.RunBy · @Model.Status</p>
+<p>@Model.Accounts accounts and @Model.Transfers transfers checked</p>
+@if (Model.Exceptions.Count == 0) { <p>No exceptions in this run.</p> }
+else
+{
+    <div class="table-responsive"><table class="table"><thead><tr>
+        <th>Exception</th><th>Account</th><th>Transfer</th><th class="money">Expected</th><th class="money">Actual</th>
+    </tr></thead><tbody>
+    @foreach (var item in Model.Exceptions)
+    {
+        <tr><td>@item.Type</td><td>@(item.Account ?? "–")</td><td>@(item.Reference ?? "–")</td>
+            <td class="money">@(item.Expected is decimal expected ? Display.Money(expected) : "–")</td>
+            <td class="money">@(item.Actual is decimal actual ? Display.Money(actual) : "–")</td></tr>
+    }
+    </tbody></table></div>
+}
+<a asp-action="Index">Return to reconciliation</a>

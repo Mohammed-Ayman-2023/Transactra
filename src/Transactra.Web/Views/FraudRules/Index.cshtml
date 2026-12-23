@@ -1,0 +1,26 @@
+@using Transactra.Web.Models.Compliance
+@model FraudRuleEditForm
+@{ List<FraudRuleRow> rules = ViewBag.Rules; Dictionary<int, int> counts = ViewBag.Counts; }
+<partial name="_OversightNav" />
+<h1>Fraud rules</h1>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Rule</th><th>Severity</th><th>Window</th><th>Count</th><th class="money">Amount</th><th>State</th><th>Alerts in 30 days</th></tr></thead>
+<tbody>@foreach (var rule in rules)
+{
+    <tr><td><a href="?id=@rule.Id#edit">@rule.Name</a><small class="d-block">@rule.Code · @rule.Description</small></td><td>@rule.Severity</td>
+        <td>@rule.WindowMinutes min</td><td>@(rule.ThresholdCount?.ToString() ?? "–")</td>
+        <td class="money">@(rule.ThresholdAmount is decimal amount ? Display.Money(amount) : "–")</td>
+        <td>@(rule.Active ? "Active" : "Inactive")</td><td>@counts.GetValueOrDefault(rule.Id)</td></tr>
+}</tbody></table></div>
+<form id="edit" method="post" asp-action="Edit" class="card" data-confirm="Save this rule configuration?">
+    <h2>Edit @rules.Single(r => r.Id == Model.Id).Name</h2>
+    <div asp-validation-summary="All"></div><input type="hidden" asp-for="Id">
+    <div class="row g-3">
+        <div class="col-md"><label asp-for="Severity"></label><select asp-for="Severity" class="form-select"><option>Low</option><option>Medium</option><option>High</option></select></div>
+        <div class="col-md"><label asp-for="WindowMinutes">Window (minutes)</label><input asp-for="WindowMinutes" class="form-control" type="number" min="1" max="10080" required></div>
+        <div class="col-md"><label asp-for="ThresholdCount">Threshold count</label><input asp-for="ThresholdCount" class="form-control" type="number" min="1" max="100" required="@(Model.Id is 2 or 3 or 5)"></div>
+        <div class="col-md"><label asp-for="ThresholdAmount">Threshold (EGP)</label><input asp-for="ThresholdAmount" class="form-control text-end" type="number" min="1" max="1000000" step=".01" required="@(Model.Id is 1 or 4)"></div>
+    </div>
+    <label><input asp-for="Active" class="form-check-input"> Rule active</label>
+    <div><button class="btn btn-primary mt-2">Save rule</button></div>
+</form>

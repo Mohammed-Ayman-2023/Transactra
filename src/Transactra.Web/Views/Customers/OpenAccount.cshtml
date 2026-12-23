@@ -1,0 +1,10 @@
+@model OpenAccountForm
+<h1>Open account</h1><form method="post" asp-action="OpenAccount" class="card" data-confirm="Open this account with a zero balance?"><div asp-validation-summary="All"></div>
+<p>Approved customers can hold one checking account, two savings accounts and one wallet. Overdraft is available from Tier 2.</p>
+<label asp-for="CustomerId">Customer</label><select class="form-select" asp-for="CustomerId">@foreach(CustomerSearchRow c in ViewBag.Customers){<option value="@c.Id">@c.Name · Tier @c.Tier</option>}</select>
+<label asp-for="Type">Account type</label><select class="form-select" asp-for="Type"><option>Checking</option><option>Savings</option><option>Wallet</option></select><span class="text-danger small" asp-validation-for="Type"></span>
+<div data-kind="Checking"><label asp-for="Overdraft">Overdraft limit (EGP)</label><input class="form-control text-end" asp-for="Overdraft" type="number" min="0" max="5000" step=".01"><span class="text-danger small" asp-validation-for="Overdraft"></span></div>
+<div data-kind="Savings"><label asp-for="Interest">Interest-rate label</label><input class="form-control" asp-for="Interest" maxlength="20"><span class="text-danger small" asp-validation-for="Interest"></span></div>
+<div data-kind="Wallet"><label asp-for="WalletMax">Wallet maximum (EGP)</label><input class="form-control text-end" asp-for="WalletMax" type="number" min=".01" max="1000000" step=".01"><span class="text-danger small" asp-validation-for="WalletMax"></span></div>
+<div><button class="btn btn-primary mt-3">Open account</button></div></form>
+@section Scripts{<script>const type=document.querySelector('#Type');function fields(){document.querySelectorAll('[data-kind]').forEach(el=>{el.hidden=el.dataset.kind!==type.value;el.querySelector('input').disabled=el.hidden;});}type.onchange=fields;fields();</script>}

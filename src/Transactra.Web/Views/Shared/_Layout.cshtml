@@ -1,0 +1,75 @@
+@inject IWebHostEnvironment Environment
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var title = ViewData["Title"] as string ?? System.Text.RegularExpressions.Regex.Replace(ViewContext.RouteData.Values["action"]?.ToString() ?? "", "(?<=[a-z])(?=[A-Z])", " ");
+    var area = System.Text.RegularExpressions.Regex.Replace(ViewContext.RouteData.Values["controller"]?.ToString() ?? "", "(?<=[a-z])(?=[A-Z])", " ");
+    var role = User.IsInRole("Administrator") ? "Administrator" : User.IsInRole("ComplianceAnalyst") ? "Compliance analyst"
+             : User.IsInRole("OperationsOfficer") ? "Operations officer" : User.IsInRole("Customer") ? "Customer" : "";
+    var name = User.Identity?.Name ?? "";
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    var fullBleed = ViewData["FullBleed"] is true;
+    if (ViewData["Title"] is null && ViewContext.RouteData.Values["action"]?.ToString() == "Index") title = area;
+    var showArea = !string.Equals(area, title, StringComparison.OrdinalIgnoreCase);
+    var showRole = !string.Equals(role, name, StringComparison.OrdinalIgnoreCase);
+}
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#060807">
+    <meta name="color-scheme" content="dark">
+    <title>@title · Transactra</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235df2b4'/%3E%3Cstop offset='.5' stop-color='%2316a06c'/%3E%3Cstop offset='1' stop-color='%2306402b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='10' fill='url(%23g)'/%3E%3Ctext x='16' y='22' font-family='Segoe UI,Arial' font-weight='900' font-size='17' text-anchor='middle' fill='%23021009'%3ET%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/transactra.css" asp-append-version="true">
+</head>
+<body>
+<partial name="_Icons" />
+@if (signedIn)
+{
+    <div class="tx-shell">
+        <partial name="_Nav" />
+        <div class="tx-scrim" data-nav-close></div>
+        <div class="tx-main">
+            <header class="tx-topbar">
+                <button type="button" class="tx-menu-btn" aria-controls="tx-sidebar" aria-expanded="false" aria-label="Open menu" data-nav-toggle><svg aria-hidden="true"><use href="#i-menu" /></svg></button>
+                <div class="tx-topbar-title">@if (showArea) { <span>@area</span><span aria-hidden="true">/</span> }<strong>@title</strong></div>
+                <div class="tx-topbar-actions">
+                    <span class="tx-pill" title="Simulation · Use fictional people, documents and funds."><svg aria-hidden="true"><use href="#i-info" /></svg><span class="tx-pill-text">Simulation · fictional data</span></span>
+                    <div class="tx-user"><div class="tx-user-text"><strong>@name</strong>@if (showRole) { <span>@role</span> }</div><span class="tx-avatar" aria-hidden="true">@initials</span></div>
+                    <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-outline-secondary btn-sm tx-logout" title="Log out" aria-label="Log out"><svg aria-hidden="true"><use href="#i-logout" /></svg><span class="tx-pill-text">Log out</span></button></form>
+                </div>
+            </header>
+            <main class="tx-content" id="main"><partial name="_Messages" />@RenderBody()</main>
+            <footer class="tx-footer"><span>© Transactra · Simulated banking platform</span><span>Simulation · Use fictional people, documents and funds.</span></footer>
+        </div>
+    </div>
+}
+else
+{
+    <header class="tx-public-header">
+        <div class="container"><nav aria-label="Main menu">
+            <a class="tx-brand" href="/"><span class="tx-brand-mark" aria-hidden="true">T</span><span class="tx-brand-name">Transactra<small>Private Banking</small></span></a>
+            @if (Environment.IsDevelopment()) { <a href="/Dev" class="d-none d-sm-inline">Demo personas</a> }
+            <a href="/Account/Login">Log in</a>
+            <a class="btn btn-gold btn-sm" href="/Account/Register">Open an account</a>
+        </nav></div>
+    </header>
+    <div class="simulation"><svg aria-hidden="true"><use href="#i-info" /></svg>Simulation · Use fictional people, documents and funds.</div>
+    <main class="tx-public-main" id="main">
+        @if (fullBleed) { <div class="container"><partial name="_Messages" /></div>@RenderBody() }
+        else { <div class="container py-5"><partial name="_Messages" />@RenderBody()</div> }
+    </main>
+    @if (!fullBleed || ViewData["HideFooter"] is not true)
+    {
+        <footer class="tx-public-footer"><div class="container d-flex flex-wrap gap-3 justify-content-between">
+            <span><strong>Transactra</strong> · A simulated banking platform for education.</span>
+            <span>All people, accounts and balances are fictional. No real money moves.</span>
+        </div></footer>
+    }
+}
+<dialog id="txConfirmModal" aria-labelledby="txConfirmTitle"><h2 id="txConfirmTitle">Confirm action</h2><p></p><div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-light">Cancel</button><button type="button" class="btn btn-primary">Confirm</button></div></dialog>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", false)
+</body>
+</html>

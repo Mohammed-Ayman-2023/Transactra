@@ -1,0 +1,12 @@
+@model ApplicationDetailViewModel
+@{var a=Model.Application;var assigned=a.Status=="UnderReview" && a.Reviewer?.ToString()==User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;}
+<a href="/Onboarding/Queue">Review queue</a><h1>@a.Form.FullName</h1><p>@a.Reference · @a.Status · Revision @a.Revision</p><div asp-validation-summary="All"></div>
+<div class="row g-3"><section class="col-lg-6"><div class="card"><h2>Applicant details</h2><p>@Model.Age years · born @a.Form.DateOfBirth · @a.Form.City<br>@a.Form.Phone · Fictional ID @a.Form.IdentityRef</p>
+<h2>Documents</h2>@foreach(var d in a.Form.Documents){<p>@d.DocumentType · @d.ReferenceNumber<br>@d.IssueDate – @d.ExpiryDate @if(d.ExpiryDate<=Display.Today.AddDays(30)){<strong class="text-danger">@(d.ExpiryDate<=Display.Today?"Expired":"Expires within 30 days")</strong>}</p>}
+<h2>Application history</h2><ul>@foreach(var step in a.Timeline){<li>@step.Status · @step.When.ToString("dd MMM HH:mm")</li>}</ul></div></section>
+<section class="col-lg-6"><div class="card"><h2>Watchlist screening</h2>
+@if(!assigned && (a.Status is "Submitted" or "UnderReview")){<form method="post" asp-action="Review" asp-route-id="@a.Id"><button class="btn btn-primary">@(a.Reviewer==null?"Start review":"Reassign to me")</button></form>}
+@if(assigned){<form method="post" asp-action="RunScreening" asp-route-id="@a.Id"><button class="btn btn-outline-primary">Run screening</button></form>}
+@foreach(var s in a.Screening){<p class="mt-3"><strong>@s.Outcome</strong> · Revision @s.Revision<br>@s.ListedName @s.Source @s.MatchReason<br>@s.Disposition @s.Reason</p>
+@if(assigned && s.Revision==a.Revision && s.Outcome=="PossibleMatch" && s.Disposition==null){<form method="post" asp-action="Disposition" data-confirm="Save this match disposition?"><input type="hidden" name="Id" value="@a.Id"><input type="hidden" name="Revision" value="@a.Revision"><input type="hidden" name="ScreeningId" value="@s.ScreeningId"><label for="disposition-@s.ScreeningId">Disposition</label><select class="form-select" id="disposition-@s.ScreeningId" name="Disposition"><option value="FalsePositive">False positive</option><option value="TrueMatch">True match</option></select><label for="reason-@s.ScreeningId">Reason</label><textarea class="form-control" id="reason-@s.ScreeningId" name="Reason" minlength="10" maxlength="500" required></textarea><button class="btn btn-primary mt-2">Save disposition</button></form>}}
+@if(assigned){<a class="mt-3" href="/Onboarding/Decide/@a.Id">Review decision</a>}</div></section></div>

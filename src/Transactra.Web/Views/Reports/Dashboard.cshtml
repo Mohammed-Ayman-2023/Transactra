@@ -1,0 +1,37 @@
+@using Transactra.Web.Models.Reports
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var total30 = Model.Trend.Sum(r => r.Count);
+    var value30 = Model.Trend.Sum(r => r.Value);
+}
+<div class="tx-page-head">
+    <div><div class="eyebrow mb-1">@Display.Date(Display.Today)</div><h1>Good @(Display.Now.Hour < 12 ? "morning" : Display.Now.Hour < 18 ? "afternoon" : "evening"), @(User.Identity?.Name?.Split(' ')[0])</h1>
+    <p>Bank-wide activity, onboarding and compliance at a glance.</p></div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="/Reports"><svg aria-hidden="true"><use href="#i-chart" /></svg>Reports</a><a class="btn btn-primary" href="/Reconciliation"><svg aria-hidden="true"><use href="#i-scale" /></svg>Reconciliation</a></div>
+</div>
+<div class="row g-3 mb-3">
+@foreach (var tile in new[] {
+    ("Transfers today", Model.Transfers.ToString("N0"), "", "send", "", "/Reports"),
+    ("Value today", Model.Value.ToString("N2"), "EGP", "coins", "gold", "/Reports"),
+    ("Applications waiting", Model.Waiting.ToString("N0"), "", "inbox", "", "/Onboarding/Queue"),
+    ("New alerts", Model.Alerts.ToString("N0"), "", "bell", Model.Alerts > 0 ? "red" : "green", "/Alerts"),
+    ("Open cases", Model.OpenCases.ToString("N0"), "", "folder", "", "/Alerts"),
+    ("Latest reconciliation", Model.LastReconciliation, "", "scale", Model.LastReconciliation == "Pass" ? "green" : Model.LastReconciliation == "Exceptions" ? "red" : "", "/Reconciliation") })
+{
+    <div class="col-sm-6 col-xl-4"><section class="card tx-kpi">
+        <div class="tx-kpi-top"><h2 class="tx-kpi-label">@tile.Item1</h2><span class="tx-kpi-icon @tile.Item5"><svg aria-hidden="true"><use href="#i-@tile.Item4" /></svg></span></div>
+        <p class="tx-kpi-value">@tile.Item2@if (tile.Item3 != "") {<small>@tile.Item3</small>}</p>
+    </section></div>
+}
+</div>
+<section class="card card-flush">
+    <div class="card-head"><div><h2>Completed transfers · last 30 days</h2><div class="small">@total30.ToString("N0") transfers · @Display.Money(value30)</div></div></div>
+    <div class="card-body-pad"><div class="tx-chart"><canvas id="report-chart" role="img" aria-label="Daily completed transfers in the last 30 days"
+        data-variant="line" data-labels="@System.Text.Json.JsonSerializer.Serialize(Model.Trend.Select(r => r.Date.ToString("dd MMM")))"
+        data-values="@System.Text.Json.JsonSerializer.Serialize(Model.Trend.Select(r => r.Count))"></canvas></div></div>
+</section>
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/oversight-charts.js" asp-append-version="true"></script>
+}

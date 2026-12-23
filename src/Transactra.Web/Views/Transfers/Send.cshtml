@@ -1,0 +1,43 @@
+@using Transactra.Web.Data
+@model SendMoneyForm
+@{ ViewData["Title"] = "Send money"; var accounts = (List<OwnAccount>)ViewBag.Accounts; }
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Transfers</div><h1>Send money</h1><p>Move funds instantly to any Transactra account.</p></div></div>
+@if (accounts.Count == 0)
+{
+    <div class="card tx-empty"><svg aria-hidden="true"><use href="#i-wallet" /></svg><p>You have no active account yet.</p><a class="btn btn-primary" href="/Application">Complete your application</a></div>
+}
+else
+{
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form class="card" asp-action="Confirm" method="post">
+      <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+      <input type="hidden" asp-for="IdempotencyKey">
+      <label asp-for="FromAccountId" style="margin-top:0"></label>
+      <select class="form-select" asp-for="FromAccountId" required><option value="">Choose an account</option>
+        @foreach (var a in accounts) { <option value="@a.AccountId">@a.AccountType @a.AccountNumber — available @Display.Money(a.Balance)</option> }</select>
+      <span class="text-danger small" asp-validation-for="FromAccountId"></span>
+      <label asp-for="ToAccountNumber"></label><input class="form-control" asp-for="ToAccountNumber" inputmode="numeric" maxlength="12" placeholder="12 digits, e.g. 100000000012" autocomplete="off"><span class="text-danger small" asp-validation-for="ToAccountNumber"></span>
+      <label asp-for="Amount"></label>
+      <div class="input-group"><input class="form-control text-end fs-5 fw-semibold" asp-for="Amount" type="number" min=".01" step=".01" placeholder="0.00"><span class="input-group-text" style="border-radius:0 var(--tx-radius-sm) var(--tx-radius-sm) 0;font-weight:600">EGP</span></div>
+      <span class="text-danger small" asp-validation-for="Amount"></span>
+      <label asp-for="Description"></label><input class="form-control" asp-for="Description" maxlength="140" placeholder="What is this for? (optional)">
+      <button class="btn btn-primary btn-lg w-100 mt-4">Review transfer <svg aria-hidden="true" style="margin:0 0 0 .4rem"><use href="#i-arrow-right" /></svg></button>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <aside class="card">
+      <h2>Your accounts</h2>
+      <ul class="tx-activity mb-3">
+        @foreach (var a in accounts)
+        {
+            <li><span class="tx-activity-icon out" aria-hidden="true"><svg><use href="#i-wallet" /></svg></span>
+                <span class="tx-activity-text">@a.AccountType<small>@Display.MaskAccount(a.AccountNumber)</small></span>
+                <span class="tx-activity-amount">@Display.Money(a.Balance)</span></li>
+        }
+      </ul>
+      <div class="alert alert-info mb-0"><svg aria-hidden="true"><use href="#i-shield" /></svg><div>You will review every detail before money moves. Your tier sets single and daily limits, and a transfer is never sent twice, even if you refresh.</div></div>
+    </aside>
+  </div>
+</div>
+}

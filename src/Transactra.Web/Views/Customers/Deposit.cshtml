@@ -1,0 +1,7 @@
+@model DepositForm
+<h1>Record deposit</h1><form class="card" asp-action="Deposit" method="post" data-confirm="Credit this fictional deposit to the selected account?"><div asp-validation-summary="All"></div>
+<input asp-for="IdempotencyKey" type="hidden"><label for="filter">Find by account number or customer name</label><input class="form-control" type="search" id="filter">
+<label asp-for="Number">Destination account</label><select asp-for="Number" class="form-select" required><option value="">Choose an account</option>@foreach(KeyValuePair<string,string> a in ViewBag.Options){<option value="@a.Key">@a.Value</option>}</select>
+<label asp-for="Amount">Deposit amount (EGP)</label><input class="form-control text-end" asp-for="Amount" type="number" min=".01" max="1000000" step=".01" required><span class="text-danger small" asp-validation-for="Amount"></span>
+<label asp-for="Description"></label><input class="form-control" asp-for="Description" maxlength="140" required><span class="text-danger small" asp-validation-for="Description"></span><div><button class="btn btn-primary mt-3">Record deposit</button></div></form>
+@section Scripts{<script>document.querySelector('#filter').oninput=e=>{const select=document.querySelector('#Number');for(const o of select.options){o.hidden=!!o.value && !o.text.toLowerCase().includes(e.target.value.trim().toLowerCase());}if(select.selectedOptions[0]?.hidden)select.value='';};</script>}

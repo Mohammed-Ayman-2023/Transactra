@@ -1,0 +1,22 @@
+@using Transactra.Web.Data
+@model SendMoneyForm
+@{ ViewData["Title"] = "Confirm transfer"; var from = ((List<OwnAccount>)ViewBag.Accounts).First(a => a.AccountId == Model.FromAccountId); }
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Step 2 of 2</div><h1>Confirm transfer</h1><p>Check the details. Money moves as soon as you confirm.</p></div></div>
+<div class="card tx-receipt">
+  <div class="tx-receipt-head">
+    <div class="tx-receipt-icon neutral"><svg aria-hidden="true"><use href="#i-send" /></svg></div>
+    <div class="eyebrow">You are sending</div>
+    <div class="tx-receipt-amount">@((Model.Amount ?? 0).ToString("N2")) <small style="font-size:1rem;color:var(--tx-muted)">EGP</small></div>
+    <div class="small mt-1">to @Model.RecipientName</div>
+  </div>
+  <div class="tx-receipt-body"><dl>
+    <dt>From</dt><dd>@from.AccountType @from.AccountNumber</dd>
+    <dt>To</dt><dd>@Model.RecipientName — @Display.MaskAccount(Model.ToAccountNumber)</dd>
+    <dt>Amount</dt><dd>@Display.Money(Model.Amount ?? 0)</dd>
+    <dt>Description</dt><dd>@(Model.Description ?? "—")</dd></dl></div>
+  <form class="tx-receipt-actions" asp-action="Execute" method="post" onsubmit="this.querySelector('button').disabled=true">
+    <input type="hidden" asp-for="FromAccountId"><input type="hidden" asp-for="ToAccountNumber"><input type="hidden" asp-for="Amount">
+    <input type="hidden" asp-for="Description"><input type="hidden" asp-for="IdempotencyKey">
+    <button class="btn btn-primary"><svg aria-hidden="true"><use href="#i-lock" /></svg>Send @Display.Money(Model.Amount ?? 0)</button> <a class="btn btn-light" asp-action="Send">Cancel</a>
+  </form>
+</div>

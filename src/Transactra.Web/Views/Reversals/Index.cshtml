@@ -1,0 +1,13 @@
+@using Transactra.Web.Data
+@model List<ReversibleRow>
+@{ ViewData["Title"] = "Reverse transfer"; }
+<h1>Reverse transfer</h1>
+<p class="small">A reversal posts a new opposite transfer. The original ledger rows are never edited.</p>
+<form method="get" class="card"><label for="search">Reference or sender name</label><input class="form-control" id="search" name="search" value="@ViewBag.Search"><div><button class="btn btn-primary mt-2">Search</button></div></form>
+<table class="table"><thead><tr><th>Reference</th><th>Date</th><th>From</th><th>To</th><th class="text-end">Amount</th><th>Reverse</th></tr></thead><tbody>
+@foreach (var t in Model) {
+  <tr><td>@t.ReferenceNo</td><td>@Display.DateTime(t.At)</td><td>@t.FromName</td><td>@t.ToName</td><td class="text-end">@Display.Money(t.Amount)</td>
+  <td><form asp-action="Reverse" method="post" data-confirm="Reverse @t.ReferenceNo? This cannot be undone.">
+    <input type="hidden" name="ReferenceNo" value="@t.ReferenceNo"><input class="form-control form-control-sm" name="Reason" minlength="10" maxlength="140" required placeholder="Reason (10+ characters)" aria-label="Reason for reversing @t.ReferenceNo">
+    <button class="btn btn-sm btn-danger mt-1">Reverse</button></form></td></tr> }
+</tbody></table>

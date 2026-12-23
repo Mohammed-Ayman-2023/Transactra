@@ -1,0 +1,13 @@
+@using Transactra.Web.Models.Compliance
+@model List<CaseRow>
+@{ Dictionary<int, string> analysts = ViewBag.Analysts; Dictionary<int, int> counts = ViewBag.Counts; }
+<partial name="_OversightNav" />
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Compliance</div><h1>Compliance cases</h1><p>Investigations opened from alerts, with their evidence and decisions.</p></div></div>
+<div class="table-responsive"><table class="table">
+<thead><tr><th>Case</th><th>Title</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Alerts</th><th>Age</th></tr></thead>
+<tbody>@foreach (var row in Model)
+{
+    <tr><td><a asp-action="Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Title</td><td><span class="@Display.Badge(row.Status)">@row.Status</span></td>
+        <td><span class="sev sev-@row.Priority">@row.Priority</span></td><td>@analysts.GetValueOrDefault(row.Assignee, "Unassigned")</td><td>@counts.GetValueOrDefault(row.Id)</td>
+        <td>@((Display.Now - row.Opened).Days) days</td></tr>
+}</tbody></table></div>

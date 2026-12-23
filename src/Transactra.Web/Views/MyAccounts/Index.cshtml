@@ -1,0 +1,16 @@
+@model CustomerProfileViewModel
+@{
+    ViewData["Title"] = "My accounts";
+    var active = Model.Accounts.Where(a => a.Status != "Closed").ToList();
+}
+<div class="tx-page-head"><div><div class="eyebrow mb-1">Welcome back</div><h1>My accounts</h1><p>@Model.Customer.Name · Tier @Model.Customer.Tier</p></div></div>
+@if (Model.Accounts.Count > 0)
+{
+    <div class="card tx-summary">
+        <div class="tx-summary-item lead"><span>Total balance</span><b>@Display.Money(active.Sum(a => a.Balance))</b></div>
+        <div class="tx-summary-item"><span>Accounts</span><b>@active.Count</b></div>
+        <div class="tx-summary-item"><span>Daily limit</span><b>@Display.Money(Model.DailyLimit)</b></div>
+        <a class="btn btn-gold" href="/Transfers/Send"><svg aria-hidden="true"><use href="#i-send" /></svg>Send money</a>
+    </div>
+}
+<partial name="_AccountCards" model="Model"/>

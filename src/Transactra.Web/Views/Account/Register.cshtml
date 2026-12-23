@@ -1,0 +1,29 @@
+@model RegisterForm
+@{ ViewData["Title"] = "Sign up"; ViewData["FullBleed"] = true; ViewData["HideFooter"] = true; }
+<div class="tx-auth">
+  <aside class="tx-auth-aside">
+    <div class="eyebrow mb-3">Open an account</div>
+    <h2>Start banking in three steps.</h2>
+    <ul>
+      <li><svg aria-hidden="true"><use href="#i-user" /></svg>Create your sign-in</li>
+      <li><svg aria-hidden="true"><use href="#i-id" /></svg>Submit your application and identity documents</li>
+      <li><svg aria-hidden="true"><use href="#i-wallet" /></svg>Get checking, savings and wallet accounts once approved</li>
+    </ul>
+    <p class="mt-4 small">All data in Transactra is synthetic. Do not use a real password or real personal details.</p>
+  </aside>
+  <div class="tx-auth-panel">
+    <div class="tx-auth-form">
+      <h1>Sign up</h1>
+      <p class="mb-4">Already a customer? <a asp-action="Login">Log in</a></p>
+      <div class="alert alert-warning d-lg-none"><svg aria-hidden="true"><use href="#i-info" /></svg><div>All data in Transactra is synthetic. Do not use a real password or real personal details.</div></div>
+      <form class="card" asp-action="Register" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <label asp-for="DisplayName"></label><input class="form-control" asp-for="DisplayName" autocomplete="name"><span class="text-danger small" asp-validation-for="DisplayName"></span>
+        <label asp-for="Email"></label><input class="form-control" asp-for="Email" autocomplete="email" placeholder="name@example.com"><span class="text-danger small" asp-validation-for="Email"></span>
+        <label asp-for="Password"></label><input class="form-control" asp-for="Password" autocomplete="new-password"><span class="text-danger small" asp-validation-for="Password"></span>
+        <label asp-for="ConfirmPassword"></label><input class="form-control" asp-for="ConfirmPassword" autocomplete="new-password"><span class="text-danger small" asp-validation-for="ConfirmPassword"></span>
+        <button class="btn btn-primary btn-lg w-100 mt-4">Create account</button>
+      </form>
+    </div>
+  </div>
+</div>
