@@ -1,6 +1,6 @@
 using System.Data;
 using System.Text.Json;
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
 using Transactra.Web.Models.Onboarding;
 
 namespace Transactra.Web.Data;
@@ -8,7 +8,7 @@ namespace Transactra.Web.Data;
 public sealed class OnboardingRepository(Db db)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private const string Read = "CALL usp_ReadOnboarding(@ActorUserId, @ApplicationId, @Part)";
+    private const string Read = "EXEC dbo.usp_ReadOnboarding @ActorUserId, @ApplicationId, @Part";
 
     public async Task<ApplicationStatusViewModel?> GetAsync(int actor, int? id = null, bool screening = false)
     {
@@ -39,33 +39,33 @@ public sealed class OnboardingRepository(Db db)
 
     public Task<ProcResult> SaveAsync(int actor, int? id, ApplicationForm form)
     {
-        var application = Parameter("@ApplicationId", MySqlDbType.Int32, id);
+        var application = Parameter("@ApplicationId", SqlDbType.Int, id);
         if (!id.HasValue) application.Direction = ParameterDirection.Output;
-        return db.ExecProcAsync(id.HasValue ? "usp_ResubmitApplication" : "usp_SubmitApplication",
-            Actor(actor), application, Parameter("@FullName", MySqlDbType.VarChar, form.FullName, 100),
-            Parameter("@DateOfBirth", MySqlDbType.Date, form.DateOfBirth), Parameter("@Phone", MySqlDbType.VarChar, form.Phone, 11),
-            Parameter("@City", MySqlDbType.VarChar, form.City, 50), Parameter("@IdentityRef", MySqlDbType.VarChar, form.IdentityRef, 14),
-            Parameter("@DocumentsJson", MySqlDbType.VarChar, JsonSerializer.Serialize(form.Documents, JsonOptions), -1));
+        return db.ExecProcAsync(id.HasValue ? "dbo.usp_ResubmitApplication" : "dbo.usp_SubmitApplication",
+            Actor(actor), application, Parameter("@FullName", SqlDbType.NVarChar, form.FullName, 100),
+            Parameter("@DateOfBirth", SqlDbType.Date, form.DateOfBirth), Parameter("@Phone", SqlDbType.Char, form.Phone, 11),
+            Parameter("@City", SqlDbType.NVarChar, form.City, 50), Parameter("@IdentityRef", SqlDbType.Char, form.IdentityRef, 14),
+            Parameter("@DocumentsJson", SqlDbType.NVarChar, JsonSerializer.Serialize(form.Documents, JsonOptions), -1));
     }
 
-    public Task<ProcResult> ReviewAsync(int actor, int id) => db.ExecProcAsync("usp_StartApplicationReview",
-        Actor(actor), Parameter("@ApplicationId", MySqlDbType.Int32, id));
-    public Task<ProcResult> ScreenAsync(int actor, int id) => db.ExecProcAsync("usp_RunScreening",
-        Actor(actor), Parameter("@ApplicationId", MySqlDbType.Int32, id),
-        new MySqlParameter("@Matches", MySqlDbType.Int32) { Direction = ParameterDirection.Output });
-    public Task<ProcResult> DispositionAsync(int actor, DispositionForm form) => db.ExecProcAsync("usp_DispositionMatch",
-        Actor(actor), Parameter("@ScreeningId", MySqlDbType.Int32, form.ScreeningId),
-        Parameter("@Disposition", MySqlDbType.VarChar, form.Disposition, 13), Parameter("@Reason", MySqlDbType.VarChar, form.Reason, 500));
-    public Task<ProcResult> DecideAsync(int actor, int id, DecisionForm form) => db.ExecProcAsync("usp_DecideApplication",
-        Actor(actor), Parameter("@ApplicationId", MySqlDbType.Int32, id), Parameter("@Decision", MySqlDbType.VarChar, form.Decision, 10),
-        Parameter("@RiskLevel", MySqlDbType.VarChar, form.RiskLevel, 6), Parameter("@TierId", MySqlDbType.Byte, form.TierId),
-        Parameter("@Reason", MySqlDbType.VarChar, form.Reason, 500));
+    public Task<ProcResult> ReviewAsync(int actor, int id) => db.ExecProcAsync("dbo.usp_StartApplicationReview",
+        Actor(actor), Parameter("@ApplicationId", SqlDbType.Int, id));
+    public Task<ProcResult> ScreenAsync(int actor, int id) => db.ExecProcAsync("dbo.usp_RunScreening",
+        Actor(actor), Parameter("@ApplicationId", SqlDbType.Int, id),
+        new SqlParameter("@Matches", SqlDbType.Int) { Direction = ParameterDirection.Output });
+    public Task<ProcResult> DispositionAsync(int actor, DispositionForm form) => db.ExecProcAsync("dbo.usp_DispositionMatch",
+        Actor(actor), Parameter("@ScreeningId", SqlDbType.Int, form.ScreeningId),
+        Parameter("@Disposition", SqlDbType.VarChar, form.Disposition, 13), Parameter("@Reason", SqlDbType.NVarChar, form.Reason, 500));
+    public Task<ProcResult> DecideAsync(int actor, int id, DecisionForm form) => db.ExecProcAsync("dbo.usp_DecideApplication",
+        Actor(actor), Parameter("@ApplicationId", SqlDbType.Int, id), Parameter("@Decision", SqlDbType.VarChar, form.Decision, 10),
+        Parameter("@RiskLevel", SqlDbType.VarChar, form.RiskLevel, 6), Parameter("@TierId", SqlDbType.TinyInt, form.TierId),
+        Parameter("@Reason", SqlDbType.NVarChar, form.Reason, 500));
 
-    private Task<List<T>> ReadAsync<T>(int actor, int? id, string part, Func<MySqlDataReader,T> map) =>
-        db.QueryAsync(Read, map, Actor(actor), Parameter("@ApplicationId", MySqlDbType.Int32, id),
-            Parameter("@Part", MySqlDbType.VarChar, part, 12));
+    private Task<List<T>> ReadAsync<T>(int actor, int? id, string part, Func<SqlDataReader,T> map) =>
+        db.QueryAsync(Read, map, Actor(actor), Parameter("@ApplicationId", SqlDbType.Int, id),
+            Parameter("@Part", SqlDbType.VarChar, part, 12));
 
-    private static QueueRow Application(MySqlDataReader r)
+    private static QueueRow Application(SqlDataReader r)
     {
         var application = new ApplicationStatusViewModel
         {
@@ -83,8 +83,8 @@ public sealed class OnboardingRepository(Db db)
         return new(application, r.GetString(15));
     }
 
-    internal static MySqlParameter Actor(int id) => Parameter("@ActorUserId", MySqlDbType.Int32, id);
-    internal static MySqlParameter Parameter(string name, MySqlDbType type, object? value, int size = 0) =>
+    internal static SqlParameter Actor(int id) => Parameter("@ActorUserId", SqlDbType.Int, id);
+    internal static SqlParameter Parameter(string name, SqlDbType type, object? value, int size = 0) =>
         new(name, type, size) { Value = value ?? DBNull.Value };
-    internal static string? String(MySqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetString(index);
+    internal static string? String(SqlDataReader reader, int index) => reader.IsDBNull(index) ? null : reader.GetString(index);
 }

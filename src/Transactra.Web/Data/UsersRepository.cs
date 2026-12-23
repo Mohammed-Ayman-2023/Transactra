@@ -1,5 +1,5 @@
 using System.Data;
-using MySqlConnector;
+using Microsoft.Data.SqlClient;
 using Transactra.Web.Models.Users;
 
 namespace Transactra.Web.Data;
@@ -12,63 +12,63 @@ public sealed class UsersRepository(Db db)
         var role = string.IsNullOrWhiteSpace(filter.Role) ? null : filter.Role.Trim();
         var status = string.IsNullOrWhiteSpace(filter.Status) ? null : filter.Status.Trim();
 
-        return db.QueryAsync("CALL usp_ListManagedUsers(@Query, @Status, @Role)", MapUser,
-            Param("@Query", MySqlDbType.VarChar, query, 100),
-            Param("@Status", MySqlDbType.VarChar, status, 8),
-            Param("@Role", MySqlDbType.VarChar, role, 20));
+        return db.QueryAsync("EXEC dbo.usp_ListManagedUsers @Query = @Query, @Status = @Status, @Role = @Role;", MapUser,
+            Param("@Query", SqlDbType.NVarChar, query, 100),
+            Param("@Status", SqlDbType.VarChar, status, 8),
+            Param("@Role", SqlDbType.VarChar, role, 20));
     }
 
     public async Task<UserRow?> GetByIdAsync(int userId)
     {
-        var rows = await db.QueryAsync("CALL usp_GetManagedUser(@UserId)", MapUser, Param("@UserId", MySqlDbType.Int32, userId));
+        var rows = await db.QueryAsync("EXEC dbo.usp_GetManagedUser @UserId = @UserId;", MapUser, Param("@UserId", SqlDbType.Int, userId));
         return rows.SingleOrDefault();
     }
 
     public Task<ProcResult> CreateStaffAsync(int actorUserId, string email, string displayName, string[] roles, string passwordHash) =>
-        db.ExecProcAsync("usp_ManageUser",
-            Param("@ActorUserId", MySqlDbType.Int32, actorUserId),
-            Param("@Action", MySqlDbType.VarChar, "Create", 20),
-            Param("@UserId", MySqlDbType.Int32, null),
-            Param("@Email", MySqlDbType.VarChar, email, 256),
-            Param("@DisplayName", MySqlDbType.VarChar, displayName, 100),
-            Param("@RolesCsv", MySqlDbType.VarChar, string.Join(",", roles.Distinct()), 100),
-            Param("@PasswordHash", MySqlDbType.VarChar, passwordHash, 512),
-            new MySqlParameter("@NewUserId", MySqlDbType.Int32) { Direction = ParameterDirection.Output });
+        db.ExecProcAsync("dbo.usp_ManageUser",
+            Param("@ActorUserId", SqlDbType.Int, actorUserId),
+            Param("@Action", SqlDbType.VarChar, "Create", 20),
+            Param("@UserId", SqlDbType.Int, null),
+            Param("@Email", SqlDbType.NVarChar, email, 256),
+            Param("@DisplayName", SqlDbType.NVarChar, displayName, 100),
+            Param("@RolesCsv", SqlDbType.VarChar, string.Join(",", roles.Distinct()), 100),
+            Param("@PasswordHash", SqlDbType.NVarChar, passwordHash, 512),
+            new SqlParameter("@NewUserId", SqlDbType.Int) { Direction = ParameterDirection.Output });
 
     public Task<ProcResult> SetRolesAsync(int actorUserId, int targetUserId, string[] roles) =>
-        db.ExecProcAsync("usp_ManageUser",
-            Param("@ActorUserId", MySqlDbType.Int32, actorUserId),
-            Param("@Action", MySqlDbType.VarChar, "SetRoles", 20),
-            Param("@UserId", MySqlDbType.Int32, targetUserId),
-            Param("@Email", MySqlDbType.VarChar, null, 256),
-            Param("@DisplayName", MySqlDbType.VarChar, null, 100),
-            Param("@RolesCsv", MySqlDbType.VarChar, string.Join(",", roles.Distinct()), 100),
-            Param("@PasswordHash", MySqlDbType.VarChar, null, 512),
-            new MySqlParameter("@NewUserId", MySqlDbType.Int32) { Direction = ParameterDirection.Output });
+        db.ExecProcAsync("dbo.usp_ManageUser",
+            Param("@ActorUserId", SqlDbType.Int, actorUserId),
+            Param("@Action", SqlDbType.VarChar, "SetRoles", 20),
+            Param("@UserId", SqlDbType.Int, targetUserId),
+            Param("@Email", SqlDbType.NVarChar, null, 256),
+            Param("@DisplayName", SqlDbType.NVarChar, null, 100),
+            Param("@RolesCsv", SqlDbType.VarChar, string.Join(",", roles.Distinct()), 100),
+            Param("@PasswordHash", SqlDbType.NVarChar, null, 512),
+            new SqlParameter("@NewUserId", SqlDbType.Int) { Direction = ParameterDirection.Output });
 
     public Task<ProcResult> SetStatusAsync(int actorUserId, int targetUserId, bool activate) =>
-        db.ExecProcAsync("usp_ManageUser",
-            Param("@ActorUserId", MySqlDbType.Int32, actorUserId),
-            Param("@Action", MySqlDbType.VarChar, activate ? "Activate" : "Deactivate", 20),
-            Param("@UserId", MySqlDbType.Int32, targetUserId),
-            Param("@Email", MySqlDbType.VarChar, null, 256),
-            Param("@DisplayName", MySqlDbType.VarChar, null, 100),
-            Param("@RolesCsv", MySqlDbType.VarChar, null, 100),
-            Param("@PasswordHash", MySqlDbType.VarChar, null, 512),
-            new MySqlParameter("@NewUserId", MySqlDbType.Int32) { Direction = ParameterDirection.Output });
+        db.ExecProcAsync("dbo.usp_ManageUser",
+            Param("@ActorUserId", SqlDbType.Int, actorUserId),
+            Param("@Action", SqlDbType.VarChar, activate ? "Activate" : "Deactivate", 20),
+            Param("@UserId", SqlDbType.Int, targetUserId),
+            Param("@Email", SqlDbType.NVarChar, null, 256),
+            Param("@DisplayName", SqlDbType.NVarChar, null, 100),
+            Param("@RolesCsv", SqlDbType.VarChar, null, 100),
+            Param("@PasswordHash", SqlDbType.NVarChar, null, 512),
+            new SqlParameter("@NewUserId", SqlDbType.Int) { Direction = ParameterDirection.Output });
 
     public Task<ProcResult> UnlockAsync(int actorUserId, int targetUserId) =>
-        db.ExecProcAsync("usp_ManageUser",
-            Param("@ActorUserId", MySqlDbType.Int32, actorUserId),
-            Param("@Action", MySqlDbType.VarChar, "Unlock", 20),
-            Param("@UserId", MySqlDbType.Int32, targetUserId),
-            Param("@Email", MySqlDbType.VarChar, null, 256),
-            Param("@DisplayName", MySqlDbType.VarChar, null, 100),
-            Param("@RolesCsv", MySqlDbType.VarChar, null, 100),
-            Param("@PasswordHash", MySqlDbType.VarChar, null, 512),
-            new MySqlParameter("@NewUserId", MySqlDbType.Int32) { Direction = ParameterDirection.Output });
+        db.ExecProcAsync("dbo.usp_ManageUser",
+            Param("@ActorUserId", SqlDbType.Int, actorUserId),
+            Param("@Action", SqlDbType.VarChar, "Unlock", 20),
+            Param("@UserId", SqlDbType.Int, targetUserId),
+            Param("@Email", SqlDbType.NVarChar, null, 256),
+            Param("@DisplayName", SqlDbType.NVarChar, null, 100),
+            Param("@RolesCsv", SqlDbType.VarChar, null, 100),
+            Param("@PasswordHash", SqlDbType.NVarChar, null, 512),
+            new SqlParameter("@NewUserId", SqlDbType.Int) { Direction = ParameterDirection.Output });
 
-    private static UserRow MapUser(MySqlDataReader r) => new()
+    private static UserRow MapUser(SqlDataReader r) => new()
     {
         Id = r.GetInt32(0),
         Name = r.GetString(1),
@@ -79,9 +79,9 @@ public sealed class UsersRepository(Db db)
         Roles = r.IsDBNull(6) ? [] : r.GetString(6).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     };
 
-    private static MySqlParameter Param(string name, MySqlDbType type, object? value, int size = 0)
+    private static SqlParameter Param(string name, SqlDbType type, object? value, int size = 0)
     {
-        var p = size > 0 ? new MySqlParameter(name, type, size) : new MySqlParameter(name, type);
+        var p = size > 0 ? new SqlParameter(name, type, size) : new SqlParameter(name, type);
         p.Value = value ?? DBNull.Value;
         return p;
     }
