@@ -1,0 +1,30 @@
+@model string
+@{
+    var (title, body) = Model switch
+    {
+        "terms" => ("Terms of service", new[] {
+            "Transactra is a banking sandbox. It simulates banking operations for training, testing and education. It does not hold, move or settle real money and is not a bank, payment institution or financial service.",
+            "Use only fictional people, documents and amounts. Do not enter real customer data, identity documents or payment details.",
+            "Each organization is responsible for the people it invites and for what they enter. Administrators can reset or delete their sandbox at any time.",
+            "The service is provided as is. Operators may suspend organizations that abuse the service or put other organizations at risk.",
+            "Operators of a Transactra deployment should replace this page with terms reviewed by their own legal counsel." }),
+        "privacy" => ("Privacy", new[] {
+            "We store what you enter to run your sandbox: organization details, staff names and email addresses, and the simulated banking data you create.",
+            "Passwords are stored only as salted hashes. Password-reset and invitation links are stored only as SHA-256 hashes.",
+            "Each organization's data is kept in its own database, reachable only by that organization's database login.",
+            "We send email only for account purposes: invitations, password resets and sign-up confirmations.",
+            "Deleting an organization removes its database. Platform audit events about it are kept for security.",
+            "Operators of a Transactra deployment should replace this page with a policy reviewed by their own legal counsel." }),
+        _ => ("Security", new[] {
+            "Isolation: every organization has its own MySQL database and its own MySQL login with SELECT and EXECUTE rights on that database only.",
+            "Integrity: financial rules are enforced in the database with constraints, triggers and stored procedures; the ledger and audit log are append-only.",
+            "Access: role-based authorization on every screen, account lockout after five failed sign-ins, rate-limited sign-in and sign-up, anti-forgery tokens on every form.",
+            "Transport and browser: HSTS, a strict Content-Security-Policy, X-Frame-Options DENY and no-store caching for signed-in pages.",
+            "Report a vulnerability through the repository's security policy (SECURITY.md). Please don't test against other people's organizations." })
+    };
+    ViewData["Title"] = title + " · Transactra";
+}
+<div class="tx-narrow tx-legal">
+    <h1>@title</h1>
+    @foreach (var p in body) { <p>@p</p> }
+</div>

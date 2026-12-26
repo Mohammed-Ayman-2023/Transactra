@@ -1,0 +1,49 @@
+# Local or single-server deployment: MySQL 8.4 + Transactra.
+#   cp .env.example .env    (then edit the secrets)
+#   docker compose up -d --build
+# Platform site:      http://localhost:8080
+# Public demo:        http://demo.localhost:8080
+# Platform console:   http://localhost:8080/platform  (BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD)
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    image: ghcr.io/mohammed-ayman-2023/transactra:latest
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    environment:
+      ConnectionStrings__MySqlAdmin: "Server=mysql;Port=3306;User ID=root;Password=${MYSQL_ROOT_PASSWORD};SslMode=Disabled;AllowPublicKeyRetrieval=True"
+      Platform__RootDomain: ${ROOT_DOMAIN:-localhost}
+      Platform__TenantSecret: ${TENANT_SECRET:?set TENANT_SECRET in .env}
+      Platform__AllowPublicSignup: ${ALLOW_PUBLIC_SIGNUP:-true}
+      Platform__PublicDemoOrganization: ${PUBLIC_DEMO_ORGANIZATION:-demo}
+      Platform__BootstrapAdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Platform__BootstrapAdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__UserName: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-Transactra <no-reply@transactra.app>}
+    volumes:
+      - keys:/keys
+
+volumes:
+  mysql-data:
+  keys:

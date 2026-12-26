@@ -1,0 +1,15 @@
+@model List<EmailLogRow>
+@{ ViewData["Title"] = "Email log · Platform console"; }
+<div class="tx-page-head"><div><div class="eyebrow">Platform console</div><h1>Email log</h1>
+<p class="text-secondary mb-0">@(ViewBag.SmtpConfigured is true ? "SMTP is configured: messages are delivered and logged here." : "No SMTP server is configured: messages are only logged here. Set Smtp__Host to deliver them.")</p></div></div>
+<div class="card p-0"><div class="table-responsive"><table class="table mb-0 small align-top">
+    <thead><tr><th>When</th><th>Organization</th><th>To</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach (var m in Model)
+    {
+        <tr><td class="text-nowrap">@Display.DateTime(m.CreatedAt)</td><td>@(m.OrgSlug ?? "–")</td><td>@m.Recipient</td>
+            <td><details><summary>@m.Subject</summary><pre class="tx-email-body">@m.Body</pre></details></td>
+            <td><span class="@Display.Badge(m.Status == "Failed" ? "Failed" : "Completed")">@m.Status</span></td></tr>
+    }
+    </tbody>
+</table></div></div>

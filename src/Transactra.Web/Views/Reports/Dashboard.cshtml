@@ -13,7 +13,7 @@
 <div class="row g-3 mb-3">
 @foreach (var tile in new[] {
     ("Transfers today", Model.Transfers.ToString("N0"), "", "send", "", "/Reports"),
-    ("Value today", Model.Value.ToString("N2"), "EGP", "coins", "gold", "/Reports"),
+    ("Value today", Model.Value.ToString("N2"), Display.Currency, "coins", "gold", "/Reports"),
     ("Applications waiting", Model.Waiting.ToString("N0"), "", "inbox", "", "/Onboarding/Queue"),
     ("New alerts", Model.Alerts.ToString("N0"), "", "bell", Model.Alerts > 0 ? "red" : "green", "/Alerts"),
     ("Open cases", Model.OpenCases.ToString("N0"), "", "folder", "", "/Alerts"),

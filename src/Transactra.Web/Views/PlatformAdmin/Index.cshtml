@@ -1,0 +1,39 @@
+@model List<Organization>
+@{
+    ViewData["Title"] = "Organizations · Platform console";
+    var stats = (Dictionary<int, OrgStats>)ViewBag.Stats;
+    var events = (List<PlatformEvent>)ViewBag.Events;
+    string StatusBadge(string s) => s switch { "Active" => "badge text-bg-success", "Suspended" => "badge text-bg-warning", "Failed" => "badge text-bg-danger", _ => "badge text-bg-secondary" };
+}
+<div class="tx-page-head"><div><div class="eyebrow">Platform console</div><h1>Organizations</h1>
+<p class="text-secondary mb-0">@Model.Count organizations · @Model.Count(o => o.IsActive) active</p></div></div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3"><div class="card tx-kpi"><span>Organizations</span><strong>@Model.Count</strong></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card tx-kpi"><span>Users</span><strong>@stats.Values.Sum(s => s.Users).ToString("N0")</strong></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card tx-kpi"><span>Accounts</span><strong>@stats.Values.Sum(s => s.Accounts).ToString("N0")</strong></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card tx-kpi"><span>Transfers</span><strong>@stats.Values.Sum(s => s.Transfers).ToString("N0")</strong></div></div>
+</div>
+<div class="card p-0 mb-4"><div class="table-responsive"><table class="table mb-0 align-middle">
+    <thead><tr><th>Organization</th><th>Address</th><th>Status</th><th>Plan</th><th class="text-end">Users</th><th class="text-end">Transfers</th><th>Schema</th><th>Created</th></tr></thead>
+    <tbody>
+    @foreach (var o in Model)
+    {
+        var s = stats.GetValueOrDefault(o.OrgId);
+        <tr>
+            <td><a href="/platform/organizations/@o.OrgId"><strong>@o.Name</strong></a><div class="small text-secondary">@o.OwnerEmail</div></td>
+            <td><code>@o.Slug</code></td>
+            <td><span class="@StatusBadge(o.Status)">@o.Status</span></td>
+            <td>@o.Plan</td>
+            <td class="text-end">@(s?.Users.ToString("N0") ?? "–")</td>
+            <td class="text-end">@(s?.Transfers.ToString("N0") ?? "–")</td>
+            <td>@(o.SchemaVersion ?? "–")</td>
+            <td class="small">@Display.DateTime(o.CreatedAt)</td>
+        </tr>
+    }
+    </tbody>
+</table></div></div>
+<h2 class="h5">Recent platform events</h2>
+<div class="card p-0"><div class="table-responsive"><table class="table mb-0 small">
+    <thead><tr><th>When</th><th>Organization</th><th>Actor</th><th>Event</th><th>Outcome</th></tr></thead>
+    <tbody>@foreach (var e in events) { <tr><td>@Display.DateTime(e.OccurredAt)</td><td>@(e.OrgSlug ?? "–")</td><td>@(e.Actor ?? "system")</td><td>@e.Action</td><td><span class="@Display.Badge(e.Outcome == "Success" ? "Completed" : "Failed")">@e.Outcome</span></td></tr> }</tbody>
+</table></div></div>

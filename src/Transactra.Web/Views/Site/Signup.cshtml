@@ -1,0 +1,44 @@
+@model SignupForm
+@{ ViewData["Title"] = "Create your organization · Transactra"; var root = ViewBag.RootDomain as string; }
+<div class="row g-5 justify-content-center">
+    <div class="col-lg-5 order-lg-2">
+        <div class="tx-signup-aside">
+            <div class="eyebrow mb-2">What you get</div>
+            <h2 class="h4">Your own bank, ready in seconds</h2>
+            <ul>
+                <li><svg aria-hidden="true"><use href="#i-check-circle" /></svg>A private workspace at your own address</li>
+                <li><svg aria-hidden="true"><use href="#i-check-circle" /></svg>Customer, operations, compliance and admin workspaces</li>
+                <li><svg aria-hidden="true"><use href="#i-check-circle" /></svg>Optional training dataset with personas to practise as</li>
+                <li><svg aria-hidden="true"><use href="#i-check-circle" /></svg>Your own database, isolated from every other organization</li>
+            </ul>
+            <p class="small text-secondary mb-0">Transactra uses simulated money only. Don't enter real customer data.</p>
+        </div>
+    </div>
+    <div class="col-lg-6 order-lg-1">
+        <h1>Create your organization</h1>
+        <p class="text-secondary mb-4">Already have one? <a href="/find">Sign in to your organization</a></p>
+        <form class="card" method="post" action="/signup" asp-antiforgery="true">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <h2 class="h6 text-secondary text-uppercase small mb-0">Organization</h2>
+            <label asp-for="OrganizationName"></label><input class="form-control" asp-for="OrganizationName" autofocus placeholder="Nile Academy Bank" data-slug-source="#Slug">
+            <span class="text-danger small" asp-validation-for="OrganizationName"></span>
+            <label asp-for="Slug"></label>
+            <div class="input-group"><span class="input-group-text">https://</span><input class="form-control" asp-for="Slug" placeholder="nile-academy" autocomplete="off" spellcheck="false"><span class="input-group-text">.@root</span></div>
+            <span class="text-danger small" asp-validation-for="Slug"></span>
+            <label asp-for="Currency"></label>
+            <select class="form-select" asp-for="Currency" asp-items="@(new SelectList(SignupForm.Currencies, "Key", "Value"))"></select>
+            <div class="form-check mt-3"><input class="form-check-input" asp-for="TrainingData"><label class="form-check-label" asp-for="TrainingData"></label></div>
+
+            <h2 class="h6 text-secondary text-uppercase small mt-4 mb-0">Your administrator account</h2>
+            <label asp-for="Name"></label><input class="form-control" asp-for="Name" autocomplete="name">
+            <span class="text-danger small" asp-validation-for="Name"></span>
+            <label asp-for="Email"></label><input class="form-control" asp-for="Email" autocomplete="email" placeholder="you@company.com">
+            <span class="text-danger small" asp-validation-for="Email"></span>
+            <label asp-for="Password"></label><input class="form-control" asp-for="Password" autocomplete="new-password">
+            <span class="text-danger small" asp-validation-for="Password"></span>
+            <div class="form-check mt-3"><input class="form-check-input" asp-for="AcceptTerms"><label class="form-check-label" asp-for="AcceptTerms"></label> <a href="/legal/terms" class="small">Read the terms</a></div>
+            <span class="text-danger small" asp-validation-for="AcceptTerms"></span>
+            <button class="btn btn-gold btn-lg w-100 mt-4" data-busy="Creating your organization…">Create organization</button>
+        </form>
+    </div>
+</div>

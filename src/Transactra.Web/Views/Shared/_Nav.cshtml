@@ -1,4 +1,3 @@
-@inject IWebHostEnvironment Environment
 @{
     // Sidebar for signed-in users: one section per role, same destinations as before.
     var sections = new List<(string Title, List<(string Href, string Label, string Icon)> Items)>();
@@ -13,11 +12,19 @@
     if (User.IsInRole("Administrator"))
         sections.Add(("Administration", [("/Reports/Dashboard", "Dashboard", "dashboard"), ("/Users", "Users and roles", "users"),
             ("/FraudRules", "Fraud rules", "shield"), ("/Tiers", "Tiers & limits", "sliders"), ("/Reconciliation", "Reconciliation", "scale"),
-            ("/AccountHistory", "Account history", "history"), ("/Reversals", "Reverse transfer", "undo"), ("/DemoData", "Demo data", "database")]));
+            ("/AccountHistory", "Account history", "history"), ("/Reversals", "Reverse transfer", "undo"), ("/DemoData", "Generate activity", "database")]));
     var insight = new List<(string Href, string Label, string Icon)>();
     if (User.IsInRole("OperationsOfficer") || User.IsInRole("ComplianceAnalyst") || User.IsInRole("Administrator")) insight.Add(("/Reports", "Reports", "chart"));
     if (User.IsInRole("ComplianceAnalyst") || User.IsInRole("Administrator")) insight.Add(("/Audit", "Audit history", "file"));
     if (insight.Count > 0) sections.Add(("Insight", insight));
+    var org = Transactra.Web.Platform.TenantContext.Current;
+    var practising = User.HasClaim(c => c.Type == Transactra.Web.Platform.PlatformAuth.PracticeByClaim);
+    if (User.IsInRole("Administrator") && !practising)
+    {
+        var orgItems = new List<(string Href, string Label, string Icon)> { ("/Organization", "Settings", "sliders"), ("/Organization/Sandbox", "Sandbox", "database") };
+        if (org?.HasTrainingData == true) orgItems.Insert(0, ("/Training", "Practice as", "persona"));
+        sections.Add(("Organization", orgItems));
+    }
 
     // The current page is the longest link that prefixes the request path (so /Reports/Dashboard is not also /Reports).
     var path = Context.Request.Path.Value ?? "/";
@@ -26,7 +33,7 @@
         .OrderByDescending(h => h.Length).FirstOrDefault();
 }
 <aside class="tx-sidebar" id="tx-sidebar" aria-label="Main menu">
-    <a class="tx-brand" href="/"><span class="tx-brand-mark" aria-hidden="true">T</span><span class="tx-brand-name">Transactra<small>Private Banking</small></span></a>
+    <a class="tx-brand" href="/"><span class="tx-brand-mark" aria-hidden="true">@(org is null ? "T" : Branding.Initials(org.Name)[..1])</span><span class="tx-brand-name">@(org?.Name ?? "Transactra")<small>on Transactra</small></span></a>
     <nav class="tx-nav">
         @foreach (var group in sections)
         {
@@ -41,6 +48,5 @@
     </nav>
     <div class="tx-sidebar-foot tx-nav">
         <a href="/Account/ChangePassword" aria-current="@(path.StartsWith("/Account/ChangePassword", StringComparison.OrdinalIgnoreCase) ? "page" : null)"><svg aria-hidden="true"><use href="#i-key" /></svg>Change password</a>
-        @if (Environment.IsDevelopment()) { <a href="/Dev"><svg aria-hidden="true"><use href="#i-persona" /></svg>Demo personas</a> }
     </div>
 </aside>

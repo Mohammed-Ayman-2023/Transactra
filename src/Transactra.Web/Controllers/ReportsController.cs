@@ -71,11 +71,11 @@ public sealed class ReportsController(Db db) : ScreenController
         {
             case "a":
                 var daily = await repository.GetDailyVolumeAsync(from, to);
-                return new(AllTabs[report], ["Day", "Transfers", "Total (EGP)"],
+                return new(AllTabs[report], ["Day", "Transfers", $"Total ({Display.Currency})"],
                     daily.Select(r => new ReportLine(r.Date.ToString("dd MMM"), r.Count, r.Date.ToString("yyyy-MM-dd"), r.Count, r.Value)).ToList());
             case "b":
                 var status = await repository.GetTransferStatusSummaryAsync(from, to);
-                return new(AllTabs[report], ["Type", "Status", "Rejection reason", "Count", "Total (EGP)"],
+                return new(AllTabs[report], ["Type", "Status", "Rejection reason", "Count", $"Total ({Display.Currency})"],
                     status.Select(r => new ReportLine($"{r.Type} · {r.Status}", r.Count, r.Type, r.Status, r.RejectionCode, r.Count, r.Value)).ToList());
             case "c":
                 var (alerts, rate) = await repository.GetAlertsByRuleAsync(from, to);
@@ -88,7 +88,7 @@ public sealed class ReportsController(Db db) : ScreenController
                     cases.Select(r => new ReportLine($"{r.Status} · {r.Analyst}", r.Count, r.Status, r.Analyst, r.Count, r.AverageDays)).ToList());
             case "e":
                 var balances = await repository.GetBalanceSummaryAsync();
-                return new(AllTabs[report], ["Account type", "Owner", "Accounts", "Balance (EGP)"],
+                return new(AllTabs[report], ["Account type", "Owner", "Accounts", $"Balance ({Display.Currency})"],
                     balances.Select(r => new ReportLine($"{r.AccountType} · {r.Owner}", r.Total, r.AccountType, r.Owner, r.Count, r.Total)).ToList(),
                     "Current balance snapshot");
             case "f":

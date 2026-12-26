@@ -3,7 +3,7 @@
 <div class="tx-auth">
   <aside class="tx-auth-aside">
     <div class="eyebrow mb-3">Secure sign in</div>
-    <h2>Welcome back to Transactra.</h2>
+    <h2>Welcome back to @(TenantContext.Current?.Name ?? "Transactra").</h2>
     <p>Your accounts, transfers and statements, protected by the same controls that keep the ledger exact.</p>
     <ul>
       <li><svg aria-hidden="true"><use href="#i-check-circle" /></svg>Account locks for 15 minutes after 5 wrong passwords</li>
@@ -14,12 +14,13 @@
   <div class="tx-auth-panel">
     <div class="tx-auth-form">
       <h1>Log in</h1>
-      <p class="mb-4">New to Transactra? <a asp-action="Register">Open an account</a></p>
+      <p class="mb-4">New here? <a asp-action="Register">Open an account</a></p>
+      @if (TempData["DevLink"] is string devLink) { <div class="alert alert-info small">Development only: <a href="@devLink">open the reset link</a> (it was also written to the platform email log).</div> }
       <form class="card" asp-action="Login" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input type="hidden" asp-for="ReturnUrl">
         <label asp-for="Email"></label><input class="form-control" asp-for="Email" autocomplete="username" autofocus placeholder="name@example.com"><span class="text-danger small" asp-validation-for="Email"></span>
-        <label asp-for="Password"></label><input class="form-control" asp-for="Password" autocomplete="current-password"><span class="text-danger small" asp-validation-for="Password"></span>
+        <div class="d-flex justify-content-between align-items-end"><label asp-for="Password"></label><a class="small mb-1" asp-action="ForgotPassword">Forgot password?</a></div><input class="form-control" asp-for="Password" autocomplete="current-password"><span class="text-danger small" asp-validation-for="Password"></span>
         <button class="btn btn-primary btn-lg w-100 mt-4"><svg aria-hidden="true"><use href="#i-lock" /></svg>Log in securely</button>
         <p class="small mt-3 mb-0">After 5 wrong passwords the account is locked for 15 minutes.</p>
       </form>

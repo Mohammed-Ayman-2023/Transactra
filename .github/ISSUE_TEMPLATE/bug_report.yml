@@ -1,0 +1,23 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: Include the page address (without secrets) and the message you saw. }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce, placeholder: "1. Sign in as …\n2. Open …\n3. …" }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What did you expect? }
+  - type: input
+    id: version
+    attributes: { label: Version or commit, placeholder: "v2.0.0 or a commit SHA" }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options: [Platform site / sign-up, Platform console, Customer workspace, Operations workspace, Compliance workspace, Administrator workspace, Docker / deployment, Database scripts]

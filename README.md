@@ -2,20 +2,17 @@
 
 # Transactra
 
-**A simulated digital bank where the database guarantees that every balance is exact.**
+**The hosted banking sandbox for teams that build, test and train.**
 
-Atomic transfers · Double-entry ledger · Idempotent requests · Rule-based fraud alerts · Append-only audit trail
+Every organization gets its own working bank, with customer onboarding, accounts, transfers, fraud alerts and compliance cases, on a ledger that the database itself keeps exact.
 
+[![CI](https://github.com/Mohammed-Ayman-2023/Transactra/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohammed-Ayman-2023/Transactra/actions/workflows/ci.yml)
 ![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
-![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-0f7a52)
 ![MySQL 8](https://img.shields.io/badge/MySQL-8.x-4479A1?logo=mysql&logoColor=white)
-![SQL Server](https://img.shields.io/badge/SQL%20Server-reference%20design-CC2927?logo=microsoftsqlserver&logoColor=white)
-![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
-![Status](https://img.shields.io/badge/status-complete-34e39a)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+![Multi-tenant](https://img.shields.io/badge/multi--tenant-database%20per%20organization-0f7a52)
 
-<img src="docs/images/home.png" alt="Transactra landing page" width="100%">
-
-*Final project for **CSAI 202 · Introduction to Database Systems** at **Zewail City of Science and Technology** (Fall 2026).*
+<img src="docs/images/home.png" alt="Transactra platform home page" width="100%">
 
 </div>
 
@@ -23,258 +20,174 @@ Atomic transfers · Double-entry ledger · Idempotent requests · Rule-based fra
 
 ## Contents
 
-- [Why Transactra](#why-transactra)
+- [What it is](#what-it-is)
 - [Features](#features)
 - [Screenshots](#screenshots)
+- [Quick start](#quick-start)
 - [How it works](#how-it-works)
-- [Database at a glance](#database-at-a-glance)
-- [Getting started](#getting-started)
+- [Deploying to production](#deploying-to-production)
 - [Testing](#testing)
 - [Repository layout](#repository-layout)
-- [Documentation](#documentation)
+- [Project history](#project-history)
 - [Team](#team)
+- [License](#license)
 
----
+## What it is
 
-## Why Transactra
+> **Status:** version 2.0, a working platform you can run with one command. It simulates money only: it is a training and testing sandbox, not a bank.
 
-Financial systems usually fail in a few familiar ways: a transfer is half recorded, a balance drifts away from its history, a retried request pays twice, two concurrent requests overspend an account, or nobody can say who did what.
+Transactra is a multi-organization web platform. A bank's training academy, a fintech team or a university signs up, gets a private workspace at `their-name.<your-domain>`, and starts using a realistic small bank straight away:
 
-Transactra models a small bank in order to show that **the database itself, not the user interface, prevents each of these failures**:
+- **Customers** apply, open accounts and send money.
+- **Operations officers** review applications, screen them against a watchlist and service accounts.
+- **Compliance analysts** work fraud alerts into cases.
+- **Administrators** watch the dashboard, reconcile the books, manage staff and reset the sandbox for the next cohort.
+
+The money is simulated. The guarantees are not:
 
 | Guarantee | How the database enforces it |
 |---|---|
 | A transfer is recorded completely or not at all | One transaction per transfer inside a stored procedure |
-| Money is never created or lost | Every completed transfer posts exactly one debit and one matching credit |
+| Money is never created or lost | Every completed transfer posts exactly one debit and one equal credit |
 | Retrying a request never pays twice | Idempotency key per user plus a SHA-256 hash of the request |
-| Concurrent requests never overspend | Both accounts are row-locked in a fixed id order |
-| History can't be rewritten | Ledger, audit log and case notes are append-only (enforced by triggers) |
-| Every action is traceable | Each decision writes a JSON audit event with its actor, time and outcome |
-| Stored balances can be proven correct | Reconciliation compares balances, ledger totals and transfer pairs |
-
-All people, documents and balances are **synthetic**. No real money, identities or files are ever used.
-
----
+| Concurrent requests never overspend | Both accounts are row-locked in a fixed order |
+| History can't be rewritten | Ledger, audit log and case notes are append-only (triggers) |
+| Organizations can't see each other | Separate database **and** separate MySQL login per organization |
 
 ## Features
 
-Four roles, each with its own workspace:
+**For organizations**
 
-| 👤 Customer | 🏦 Operations officer | 🛡️ Compliance analyst | ⚙️ Administrator |
+| 👤 Customer | 🏦 Operations | 🛡️ Compliance | ⚙️ Administrator |
 |---|---|---|---|
-| Sign up and apply (KYC) | Application review queue | Fraud alert queue | Bank-wide dashboard |
-| Track and correct the application | Mock watchlist screening | Alert review and dismissal | Users and roles |
-| Checking, savings and wallet accounts | Approve or reject, set risk and tier | Compliance cases and notes | Fraud rules, tiers and limits |
-| Send money (review → confirm → receipt) | Open accounts, change status | Freeze case-linked accounts | Transfer reversal |
-| Transfer history and receipts | Record synthetic deposits | Case-related audit history | Reconciliation, point-in-time balances |
-| | Operational reports | Alert and case reports | Seven reports with charts and CSV export, audit search |
+| Sign up, KYC application | Review queue, watchlist screening | Fraud alert queue | Dashboard with 30-day activity |
+| Checking, savings, wallet accounts | Approve or reject, set risk and tier | Cases and notes | Users, roles and email invitations |
+| Send money (review → confirm → receipt) | Open accounts, change status | Freeze case-linked accounts | Fraud rules, tiers and limits |
+| History and receipts | Record deposits | Case audit history | Reports with CSV, reconciliation, audit search |
 
-**Fraud engine:** five explainable rules (large transfer, velocity, fan-in, large amount into a new account, round amounts) run in the same transaction as the transfer and raise alerts immediately.
+- **Practice as.** Load the training dataset (40 customers, 291 transfers, 30 alerts, 8 cases) and step into any role with one click. Every switch is audited, and you can return to your own account at any time.
+- **Sandbox reset.** Wipe and rebuild the workspace, with or without training data, for the next cohort.
+- **Your brand.** Organization name, brand colour and currency (EGP, USD, EUR, GBP, SAR, AED and more).
+- **Accounts that behave.** Email invitations and password resets (single-use, hashed links), lockout after five failed sign-ins, rate-limited forms.
 
-**Security:** salted password hashes, lockout after 5 failed logins for 15 minutes, role-based authorization on every screen, anti-forgery tokens on every form, and a least-privilege database login that can only `SELECT` and `EXECUTE`.
+**For operators**
 
----
+- **Self-service sign-up.** A new organization is provisioned in seconds: database, login, schema, optional training data and owner.
+- **Operator console.** Every organization with its usage, schema version and events; suspend, reactivate, migrate, change plan, delete. An email log is included.
+- **A public demo organization.** Visitors try personas without an account, and the demo rebuilds itself every 24 hours.
+- **Production basics built in.** Health checks, structured JSON logs, persisted data-protection keys, forwarded-header support, strict security headers and versioned migrations applied at startup.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/my-accounts.png" alt="My accounts"><br><sub><b>My accounts</b>: balances, limits and recent activity per account</sub></td>
-    <td width="50%"><img src="docs/images/dashboard.png" alt="Administrator dashboard"><br><sub><b>Dashboard</b>: bank-wide activity, onboarding and compliance at a glance</sub></td>
+    <td width="50%"><img src="docs/images/dashboard.png" alt="Administrator dashboard"><br><sub><b>Administrator dashboard</b>: bank-wide activity, onboarding and compliance</sub></td>
+    <td width="50%"><img src="docs/images/practice-as.png" alt="Practice as a persona"><br><sub><b>Practice as</b>: rehearse any role from the training dataset</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/send-money.png" alt="Send money"><br><sub><b>Send money</b>: every transfer is reviewed before money moves</sub></td>
+    <td><img src="docs/images/my-accounts.png" alt="My accounts"><br><sub><b>My accounts</b>: balances, limits and recent activity</sub></td>
     <td><img src="docs/images/alerts.png" alt="Alert queue"><br><sub><b>Alert queue</b>: rule-based fraud alerts, highest severity first</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/reports.png" alt="Reports"><br><sub><b>Reports</b>: seven management reports with charts and CSV export</sub></td>
-    <td><img src="docs/images/review-queue.png" alt="Application review queue"><br><sub><b>Review queue</b>: KYC applications awaiting screening and a decision</sub></td>
+    <td><img src="docs/images/signup.png" alt="Create an organization"><br><sub><b>Sign-up</b>: a new organization in seconds</sub></td>
+    <td><img src="docs/images/platform-console.png" alt="Platform console"><br><sub><b>Operator console</b>: organizations, usage and events</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/login.png" alt="Log in"><br><sub><b>Log in</b>: lockout after five failed attempts</sub></td>
-    <td><img src="docs/images/transfer-history.png" alt="Transfer history"><br><sub><b>Transfer history</b>: filter by account and date</sub></td>
+    <td><img src="docs/images/send-money.png" alt="Send money"><br><sub><b>Send money</b>: every transfer is reviewed before money moves</sub></td>
+    <td><img src="docs/images/review-queue.png" alt="Review queue"><br><sub><b>Review queue</b>: KYC applications awaiting screening and a decision</sub></td>
   </tr>
 </table>
 
----
+## Quick start
+
+**Docker** (MySQL 8.4 and the app):
+
+```bash
+git clone https://github.com/Mohammed-Ayman-2023/Transactra.git
+cd Transactra
+cp .env.example .env          # set MYSQL_ROOT_PASSWORD, TENANT_SECRET, BOOTSTRAP_ADMIN_*
+docker compose up -d --build
+```
+
+| Open | To |
+|---|---|
+| http://localhost:8080 | Create an organization |
+| http://demo.localhost:8080/Training | Try the public demo as any persona |
+| http://localhost:8080/platform | Run the platform (the bootstrap operator from `.env`) |
+
+**Without Docker**, you need MySQL 8.0.19+ and the .NET 8 SDK. See [CONTRIBUTING.md](CONTRIBUTING.md#run-it-locally).
 
 ## How it works
 
-Transactra follows the **MVC** pattern, with the business rules living in the database:
-
 ```mermaid
 flowchart LR
-    B([Browser]) -->|request + anti-forgery token| C["Controllers<br/>[Authorize(Roles = …)]"]
-    C --> R["Repositories<br/>(parameterised calls only)"]
-    R -->|MySqlConnector| P[["Stored procedures<br/>validation · locking · posting · audit"]]
-    P --> T[(Tables, constraints<br/>and triggers)]
-    P --> F{{Fraud rules}}
-    F --> T
-    V[[Reporting views]] --> T
-    R --> V
+    B([Browser]) -->|"acme.transactra.example"| T[Tenant resolution]
+    T --> S[Site scope<br/>platform vs organization]
+    S --> C["Controllers<br/>[Authorize(Roles)]"]
+    C --> R[Repositories<br/>parameterised SQL]
+    R -->|"login txu_7: SELECT + EXECUTE on tx_acme only"| DB[(tx_acme)]
+    M[Migrator] -->|admin| P[(transactra_platform)]
+    M -->|admin| DB
+    DB --> SP[[Stored procedures<br/>locking · posting · fraud rules · audit]]
 ```
 
-- **Model:** MySQL holds the data *and* the rules: `CHECK` constraints, foreign keys, triggers, stored procedures and views.
-- **Controller:** one ASP.NET Core controller per screen group, protected by role, passing the signed-in user's id to every procedure.
-- **View:** Razor views with Bootstrap 5 and Chart.js, served offline (no CDN).
+- **One database per organization.** MySQL has no row-level security, so each organization gets its own schema and its own MySQL login that can only `SELECT` and `EXECUTE` there. A bug in one request can't read another organization's data, and CI proves it.
+- **Rules in the database.** Constraints, triggers and stored procedures enforce the money rules. Procedures run with their definer's rights, so the website login never needs `INSERT`, `UPDATE` or `DELETE` on money tables.
+- **Versioned migrations.** `sql/mysql/tenant/V###__*.sql` are applied once per organization, and `R__*.sql` (procedures, views, reference data) whenever they change. They run at startup for every organization.
 
-Every procedure returns a result code (`OK`, `INSUFFICIENT_FUNDS`, `LIMIT_DAILY_EXCEEDED`, …), which the website turns into a friendly message.
+Read more in [docs/architecture.md](docs/architecture.md).
 
-### Anatomy of a transfer
+## Deploying to production
 
-1. Look up the idempotency key. A replay returns the original result.
-2. Lock both accounts in id order (`SELECT … FOR UPDATE`).
-3. Check ownership, status, funds, overdraft, single and daily limits, the wallet cap and the savings withdrawal limit.
-4. Post one debit and one credit with running balances.
-5. Run the fraud rules and raise any alerts.
-6. Write the audit event and commit, all in **one transaction**.
+You need:
+- a container host;
+- MySQL 8 (managed works: Azure Database for MySQL, Amazon RDS, Google Cloud SQL);
+- a wildcard DNS record, `*.transactra.example`;
+- a TLS certificate covering it.
 
----
-
-## Database at a glance
-
-| Object | Count |
-|---|---|
-| Tables (3NF, with a supertype and subtypes for accounts) | **24** |
-| Stored procedures | **53** |
-| Views (reporting and accounts) | **10** |
-| Triggers (append-only ledger, audit and notes) | **6** |
-| Functions | **5** |
-| Application queries (Phase 1 catalog) | **78** |
-| Functional / non-functional requirements | **30 / 11** |
-
-**Seed data:** 51 users, 40 customers and applications, 92 KYC documents, 65 accounts, 291 transfers with 532 ledger rows, 30 alerts, 8 cases, and reconciliation history, including 19 planted fraud patterns the engine is expected to catch.
-
-The entity-relationship diagrams are in [`docs/02_ERDs_and_Schema.pdf`](docs/02_ERDs_and_Schema.pdf) and, as an editable file, in [`docs/diagrams/transactra.drawio`](docs/diagrams/transactra.drawio).
-
----
-
-## Getting started
-
-### Prerequisites
-
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [MySQL 8.x](https://dev.mysql.com/downloads/mysql/) (tested on 8.4) and the `mysql` command-line client
-
-### 1. Build the database
-
-From the repository root (to start fresh, drop an existing `Transactra` database first):
-
-```bash
-mysql -u root -p < build_database_mysql.sql
-```
-
-This creates the schema, functions, triggers, views and procedures, then loads the synthetic seed data.
-
-### 2. Create the website's database login
-
-Edit the placeholder password in [`sql/mysql/deploy/create_app_user.sql`](sql/mysql/deploy/create_app_user.sql), then run:
-
-```bash
-mysql -u root -p < sql/mysql/deploy/create_app_user.sql
-```
-
-The login gets only `SELECT` and `EXECUTE`. All writes go through stored procedures.
-
-### 3. Store the connection string outside the repository
-
-```bash
-dotnet user-secrets set "ConnectionStrings:TransactraMySql" \
-  "Server=127.0.0.1;Port=3306;Database=Transactra;User ID=transactra_app;Password=<your password>;SslMode=Disabled;AllowPublicKeyRetrieval=True" \
-  --project src/Transactra.Web
-```
-
-> `AllowPublicKeyRetrieval=True` is needed for MySQL 8's default `caching_sha2_password` authentication when SSL is off. Use it on your own machine only; in production enable SSL instead.
-
-### 4. Run
-
-```bash
-dotnet run --project src/Transactra.Web -- --environment Development
-```
-
-Open the URL the app prints and go to **`/Dev`** to sign in instantly as a seeded persona: a customer, an operations officer, a compliance analyst or an administrator. The persona picker exists only in Development. In Production, users sign in at `/Account/Login`.
-
-<details>
-<summary><b>Original SQL Server build (course reference design)</b></summary>
-
-The project was first designed for Microsoft SQL Server. Those scripts are kept unchanged as the reference design and the Phase 1 submission:
-
-1. Open `build_database.sql` in SSMS with **Query → SQLCMD Mode** on, and run it (or `sqlcmd -S . -E -b -i build_database.sql`).
-2. Run `tests/sql/transfers_tests.sql`, `compliance_tests.sql`, `onboarding_accounts_tests.sql` and `nfr_tests.sql`. Every line should print `PASS`.
-3. Optional least-privilege login: `sql/deploy/create_web_login.sql`.
-
-`deliverables/phase1/` contains the whole SQL Server database in one script plus all 78 queries.
-
-</details>
-
----
+[docs/deployment.md](docs/deployment.md) walks through Docker Compose with Caddy, Azure, and every configuration setting. [docs/operations.md](docs/operations.md) covers the operator console, upgrades, backups and secret rotation.
 
 ## Testing
 
-| Suite | What it covers |
+| Suite | What it proves |
 |---|---|
-| [`tests/sql/mysql/transfers_compliance_tests.sql`](tests/sql/mysql/transfers_compliance_tests.sql) | Double entry, idempotent retry, key conflicts, limits, ownership, reversal, deposits, fraud rules, cases, reconciliation, statements |
-| [`tests/sql/*.sql`](tests/sql) | SQL Server suites: transfers, onboarding and accounts, compliance (34/34), NFR checks |
-| [`tests/evidence/`](tests/evidence) | Authorization matrix: 20 screens × 5 user classes, 100% of prohibited attempts denied |
-| [`tests/perf/`](tests/perf) | Index experiment with before/after query plans and a load test |
-| [`tests/manual_test_checklist.md`](tests/manual_test_checklist.md), [`nfr_checklist.md`](tests/nfr_checklist.md), [`usability_checklist.md`](tests/usability_checklist.md) | Every screen and rule: expected vs actual |
+| [`tests/sql/transfers_compliance_tests.sql`](tests/sql/transfers_compliance_tests.sql) | 21 checks: double entry, idempotent retry, key conflicts, limits, ownership, reversals, deposits, fraud rules, cases, reconciliation, append-only ledger |
+| [`tests/platform/smoke.py`](tests/platform/smoke.py) | 22 end-to-end checks on a running deployment: health, security headers, site scoping, public demo, sign-up, owner login, cross-organization cookie rejection |
+| [`tests/platform/isolation_check.py`](tests/platform/isolation_check.py) | Each organization's MySQL login can read its own data, and is denied other organizations, the platform database and direct writes |
 
-```bash
-# Writes test rows: run on a scratch build, then rebuild with build_database_mysql.sql
-mysql -u root -p < tests/sql/mysql/transfers_compliance_tests.sql
-```
-
----
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds with warnings as errors, runs all three against MySQL 8.4, re-runs the banking suite on a database provisioned by the app itself, and builds the Docker image (pushed to GHCR from `main` and tags).
 
 ## Repository layout
 
-```
-├── build_database_mysql.sql      # One-shot MySQL build (the website runs on this)
-├── build_database.sql            # One-shot SQL Server build (reference design)
-├── Transactra.sln
-├── src/Transactra.Web/           # ASP.NET Core 8 MVC website
-│   ├── Controllers/              #   one controller per screen group, role-protected
-│   ├── Data/                     #   repositories that call stored procedures
-│   ├── Models/  Views/           #   view models and Razor views
-│   └── wwwroot/                  #   design system (css/transactra.css), charts, Bootstrap
-├── sql/
-│   ├── mysql/                    # MySQL port: schema, routines, views, seed, deploy
-│   └── schema/ procedures/ views/ queries/ seed/ deploy/   # SQL Server reference scripts
-├── tests/                        # SQL test suites, evidence, performance, checklists
-├── tools/seed/                   # Synthetic transfer generator (Python)
-├── docs/                         # SRS, ERDs, diagrams, reports, traceability, screenshots
-└── deliverables/                 # Phase 1 package and Phase 2 final report (.docx)
+```text
+src/Transactra.Web/     ASP.NET Core 8 MVC app
+  Platform/             multi-organization layer: tenant resolution, provisioning, migrations, email, operator auth
+  Controllers/ Views/   the four banking workspaces, the platform site and the operator console
+  Data/                 repositories (parameterised SQL and stored-procedure calls)
+sql/mysql/
+  tenant/               every organization's schema (V###__ once, R__ when changed)
+  training/             the optional training dataset
+  platform/             the platform database
+tests/                  SQL suite, smoke test, isolation check
+docs/                   architecture, deployment, operations, screenshots
+course/                 the original CSAI 202 course edition (SQL Server), kept for reference
+Dockerfile, docker-compose.yml, .env.example
 ```
 
----
+## Project history
 
-## Documentation
-
-| Document | Description |
-|---|---|
-| [Software Requirements Specification](docs/01_SRS.pdf) | Scope, 30 functional and 11 non-functional requirements, 26 use cases |
-| [ERDs and schema](docs/02_ERDs_and_Schema.pdf) | Conceptual, logical and physical design (Revision 2, 24 tables) |
-| [Final report](docs/report/FINAL_REPORT.md) | Analysis, design, implementation, testing and workload ([Word copy](deliverables/phase2/Transactra_Final_Report.docx)) |
-| [Traceability matrix](docs/TRACEABILITY.md) | Every requirement → issue → SQL object → query → screen → test |
-| [Module reports](docs/report) | Access and transfers, onboarding and accounts, compliance and oversight, NFR evidence |
-| [Demo video](docs/report/youssef-onboarding-demo.mp4) | Onboarding walkthrough on the live database |
-| [Changelog](CHANGELOG.md) | v1.0.0 release notes and where each of the 43 planned issues was delivered |
-| [All documents](docs/README.md) | Full index, including design changes since the SRS |
-
----
+Transactra began as the team project for **CSAI 202 · Introduction to Database Systems** at Zewail City of Science and Technology (Fall 2026). That version is tagged [`v1.0.0`](https://github.com/Mohammed-Ayman-2023/Transactra/releases/tag/v1.0.0), and its SRS, ERDs, SQL Server edition, reports and tests live in [`course/`](course/README.md). Version 2 turns it into a hosted, multi-organization platform; see the [changelog](CHANGELOG.md).
 
 ## Team
 
-| Member | Role | Main contributions |
-|---|---|---|
-| **Mohammed Ayman Elboghdadi** · [@Mohammed-Ayman-2023](https://github.com/Mohammed-Ayman-2023) | Team lead · access, transfers and integration | SRS, database design and ERD reports, project plan, access and transfer procedures, ledger and idempotency, transfer seed generator, NFR tests, integration, MySQL port, UI design, final report |
-| **Youssef Mohamed Mahmoud** · [@YOSUFMOHAMED](https://github.com/YOSUFMOHAMED) | Foundation · onboarding and accounts | Database scripts (24 tables, security, indexes), MVC skeleton and navigation, KYC onboarding and screening, account servicing, deposits and tiers, performance and usability testing, ERD alignment |
-| **Ammar Khaled Mostafa** · [@ammar-khater](https://github.com/ammar-khater) | Users, compliance, reporting and oversight | Reference seed and seed contract, user administration, fraud engine, alerts and cases, seven reports with CSV, dashboard, reconciliation, point-in-time history, audit search, compliance tests |
+| | Role |
+|---|---|
+| **Mohammed Ayman Elboghdadi** ([@Mohammed-Ayman-2023](https://github.com/Mohammed-Ayman-2023)) | Team lead; access, transfers and ledger; platform architecture |
+| **Youssef Mohamed Mahmoud** ([@YOSUFMOHAMED](https://github.com/YOSUFMOHAMED)) | Database foundation; onboarding and accounts |
+| **Ammar Khaled Mostafa** ([@ammar-khater](https://github.com/ammar-khater)) | Users, compliance, reporting and oversight |
 
-Developed for **CSAI 202 · Introduction to Database Systems**, Zewail City of Science and Technology, December 2026.
+Security reports: see [SECURITY.md](SECURITY.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
----
+## License
 
-<div align="center">
-<sub>Transactra is an educational simulation. All people, accounts, documents and balances are fictional, and no real money moves.</sub>
-</div>
+No open-source license has been chosen yet, so the code is © 2026 the Transactra team, all rights reserved. You're welcome to read it, run it locally and open issues; please ask before reusing it elsewhere. A license will be added once the team agrees on one.

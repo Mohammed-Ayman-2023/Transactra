@@ -1,0 +1,49 @@
+@model Organization
+@{
+    ViewData["Title"] = Model.Name + " · Platform console";
+    var stats = ViewBag.Stats as OrgStats;
+    var events = (List<PlatformEvent>)ViewBag.Events;
+}
+<p><a href="/platform">← Organizations</a></p>
+<div class="tx-page-head"><div><div class="eyebrow">@Model.Slug</div><h1>@Model.Name</h1>
+<p class="text-secondary mb-0"><a href="@ViewBag.Url">@ViewBag.Url</a></p></div></div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <dl class="tx-dl mb-0">
+                <dt>Status</dt><dd>@Model.Status</dd><dt>Plan</dt><dd>@Model.Plan</dd><dt>Owner</dt><dd>@Model.OwnerEmail</dd>
+                <dt>Database</dt><dd><code>@Model.DbName</code></dd><dt>Schema</dt><dd>@(Model.SchemaVersion ?? "–")</dd>
+                <dt>Currency</dt><dd>@Model.Currency</dd><dt>Training data</dt><dd>@(Model.HasTrainingData ? "Yes" : "No")</dd>
+                <dt>Users · accounts · transfers</dt><dd>@(stats is null ? "–" : $"{stats.Users:N0} · {stats.Accounts:N0} · {stats.Transfers:N0}")</dd>
+                <dt>Created</dt><dd>@Display.DateTime(Model.CreatedAt)</dd>
+            </dl>
+        </div>
+        <div class="card mb-3">
+            <h2 class="h6">Manage</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <form method="post" action="/platform/organizations/@Model.OrgId/status" asp-antiforgery="true">
+                    <input type="hidden" name="status" value="@(Model.Status == "Suspended" ? "Active" : "Suspended")">
+                    <button class="btn btn-sm @(Model.Status == "Suspended" ? "btn-primary" : "btn-outline-warning")" data-confirm="@(Model.Status == "Suspended" ? "Reactivate" : "Suspend") @Model.Name?">@(Model.Status == "Suspended" ? "Reactivate" : "Suspend")</button>
+                </form>
+                <form method="post" action="/platform/organizations/@Model.OrgId/migrate" asp-antiforgery="true"><button class="btn btn-sm btn-outline-secondary">Apply migrations</button></form>
+                <form method="post" action="/platform/organizations/@Model.OrgId/plan" asp-antiforgery="true" class="d-flex gap-1">
+                    <select name="plan" class="form-select form-select-sm" aria-label="Plan">@foreach (var p in new[] { "Sandbox", "Team", "Enterprise" }) { <option selected="@(p == Model.Plan)">@p</option> }</select>
+                    <button class="btn btn-sm btn-outline-secondary">Set plan</button>
+                </form>
+            </div>
+        </div>
+        <form class="card tx-danger-zone" method="post" action="/platform/organizations/@Model.OrgId/delete" asp-antiforgery="true">
+            <h2 class="h6">Delete organization</h2>
+            <p class="small">Drops its database and login. This can't be undone.</p>
+            <input class="form-control form-control-sm" name="confirmSlug" placeholder="Type @Model.Slug to confirm" autocomplete="off">
+            <button class="btn btn-sm btn-danger mt-2" data-confirm="Permanently delete @Model.Name and all its data?">Delete permanently</button>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <h2 class="h6">Events</h2>
+        <div class="card p-0"><div class="table-responsive"><table class="table mb-0 small">
+            <thead><tr><th>When</th><th>Actor</th><th>Event</th><th>Outcome</th></tr></thead>
+            <tbody>@foreach (var e in events) { <tr><td>@Display.DateTime(e.OccurredAt)</td><td>@(e.Actor ?? "system")</td><td>@e.Action</td><td>@e.Outcome</td></tr> }</tbody>
+        </table></div></div>
+    </div>
+</div>

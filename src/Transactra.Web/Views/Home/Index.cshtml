@@ -1,22 +1,26 @@
-@inject IWebHostEnvironment Environment
-@{ ViewData["Title"] = "Welcome"; ViewData["FullBleed"] = true; }
+@inject Microsoft.Extensions.Options.IOptions<PlatformOptions> PlatformOptions
+@{
+    ViewData["Title"] = "Welcome"; ViewData["FullBleed"] = true;
+    var org = TenantContext.Current!;
+    var publicDemo = string.Equals(org.Slug, PlatformOptions.Value.PublicDemoOrganization, StringComparison.OrdinalIgnoreCase);
+}
 <section class="tx-hero">
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-7">
-                <div class="eyebrow mb-3">Transactra · Private Banking</div>
+                <div class="eyebrow mb-3">@org.Name</div>
                 <h1>Banking engineered for <em>certainty.</em></h1>
                 <p class="lead">Atomic transfers, double-entry ledgers and real-time fraud monitoring, so every balance is exact and every action is accounted for.</p>
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <a class="btn btn-gold btn-lg" href="/Account/Register">Open an account <svg aria-hidden="true" style="margin:0 0 0 .4rem"><use href="#i-arrow-right" /></svg></a>
                     <a class="btn btn-ghost-light btn-lg" href="/Account/Login">Log in</a>
-                    @if (Environment.IsDevelopment()) { <a class="btn btn-ghost-light btn-lg" href="/Dev"><svg aria-hidden="true"><use href="#i-persona" /></svg>Demo personas</a> }
+                    @if (publicDemo) { <a class="btn btn-ghost-light btn-lg" href="/Training"><svg aria-hidden="true"><use href="#i-persona" /></svg>Try a persona</a> }
                 </div>
             </div>
             <div class="col-lg-5 d-none d-lg-block">
                 <div class="tx-hero-card" aria-hidden="true">
                     <div class="d-flex justify-content-between align-items-start">
-                        <div><div class="eyebrow">Total portfolio</div><div class="tx-hero-balance">248,500.00 <small style="font-size:1rem">EGP</small></div></div>
+                        <div><div class="eyebrow">Total portfolio</div><div class="tx-hero-balance">248,500.00 <small style="font-size:1rem">@Display.Currency</small></div></div>
                         <span class="tx-account-chip" style="position:static"></span>
                     </div>
                     <div class="mt-3">
