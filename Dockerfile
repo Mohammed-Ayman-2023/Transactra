@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Transactra: hosted banking sandbox (ASP.NET Core 8 + MySQL 8).
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY src/Transactra.Web/Transactra.Web.csproj src/Transactra.Web/
 RUN dotnet restore src/Transactra.Web/Transactra.Web.csproj
