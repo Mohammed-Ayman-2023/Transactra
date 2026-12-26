@@ -30,8 +30,11 @@ Every organization gets its own working bank, with customer onboarding, accounts
 - [Repository layout](#repository-layout)
 - [Project history](#project-history)
 - [Team](#team)
+- [License](#license)
 
 ## What it is
+
+> **Status:** version 2.0, a working platform you can run with one command. It simulates money only: it is a training and testing sandbox, not a bank.
 
 Transactra is a multi-organization web platform. A bank's training academy, a fintech team or a university signs up, gets a private workspace at `their-name.<your-domain>`, and starts using a realistic small bank straight away:
 
@@ -184,3 +187,7 @@ Transactra began as the team project for **CSAI 202 · Introduction to Database 
 | **Ammar Khaled Mostafa** ([@ammar-khater](https://github.com/ammar-khater)) | Users, compliance, reporting and oversight |
 
 Security reports: see [SECURITY.md](SECURITY.md). Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+No open-source license has been chosen yet, so the code is © 2026 the Transactra team, all rights reserved. You're welcome to read it, run it locally and open issues; please ask before reusing it elsewhere. A license will be added once the team agrees on one.
