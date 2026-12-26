@@ -6,7 +6,7 @@
     <UserSecretsId>4c268932-f0b6-440d-9996-fdfe7770af10</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+    <PackageReference Include="MySqlConnector" Version="3.1.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Migration scripts ship with the app: the platform builds every organization database from them. -->
