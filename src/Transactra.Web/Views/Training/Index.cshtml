@@ -1,0 +1,45 @@
+@model List<Transactra.Web.Data.PersonaRow>
+@{
+    ViewData["Title"] = "Practice as";
+    var publicDemo = ViewBag.PublicDemo is true;
+    string RoleLabel(string roles) => string.Join(" · ", roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(r => r switch
+        { "OperationsOfficer" => "Operations officer", "ComplianceAnalyst" => "Compliance analyst", _ => r }));
+}
+<div class="tx-page-head">
+    <div>
+        <div class="eyebrow">Training</div>
+        <h1>Practice as a persona</h1>
+        <p class="text-secondary mb-0">@(publicDemo
+            ? "This is a public demo workspace. Pick a persona to explore Transactra from that role. Nothing you do here affects anyone else for long: the demo resets every day."
+            : "Sign in as one of the training personas to rehearse a role. Every switch is recorded in the audit history, and you can return to your own account at any time.")</p>
+    </div>
+</div>
+@if (ViewBag.HasTrainingData is not true)
+{
+    <div class="card tx-empty">
+        <svg aria-hidden="true"><use href="#i-persona" /></svg>
+        <h2 class="h5">No training dataset in this organization</h2>
+        <p>Load the training dataset from <a href="/Organization/Sandbox">Sandbox</a> to get 40 customers, 291 transfers, alerts, cases and the personas to practise with.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            <div class="col-md-6 col-xl-3">
+                <form asp-action="Start" method="post" class="h-100">
+                    <input type="hidden" name="id" value="@p.UserId">
+                    <button class="card tx-persona">
+                        <span class="tx-avatar" aria-hidden="true">@Branding.Initials(p.DisplayName)</span>
+                        <span>
+                            <strong>@p.DisplayName</strong>
+                            <span class="role">@RoleLabel(p.Roles)</span>
+                            <p>@p.Label</p>
+                        </span>
+                    </button>
+                </form>
+            </div>
+        }
+    </div>
+}

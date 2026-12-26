@@ -19,7 +19,7 @@
         <div class="col-md"><label asp-for="Severity"></label><select asp-for="Severity" class="form-select"><option>Low</option><option>Medium</option><option>High</option></select></div>
         <div class="col-md"><label asp-for="WindowMinutes">Window (minutes)</label><input asp-for="WindowMinutes" class="form-control" type="number" min="1" max="10080" required></div>
         <div class="col-md"><label asp-for="ThresholdCount">Threshold count</label><input asp-for="ThresholdCount" class="form-control" type="number" min="1" max="100" required="@(Model.Id is 2 or 3 or 5)"></div>
-        <div class="col-md"><label asp-for="ThresholdAmount">Threshold (EGP)</label><input asp-for="ThresholdAmount" class="form-control text-end" type="number" min="1" max="1000000" step=".01" required="@(Model.Id is 1 or 4)"></div>
+        <div class="col-md"><label asp-for="ThresholdAmount">Threshold (@Display.Currency)</label><input asp-for="ThresholdAmount" class="form-control text-end" type="number" min="1" max="1000000" step=".01" required="@(Model.Id is 1 or 4)"></div>
     </div>
     <label><input asp-for="Active" class="form-check-input"> Rule active</label>
     <div><button class="btn btn-primary mt-2">Save rule</button></div>

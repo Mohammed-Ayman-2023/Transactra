@@ -19,7 +19,7 @@ else
       <span class="text-danger small" asp-validation-for="FromAccountId"></span>
       <label asp-for="ToAccountNumber"></label><input class="form-control" asp-for="ToAccountNumber" inputmode="numeric" maxlength="12" placeholder="12 digits, e.g. 100000000012" autocomplete="off"><span class="text-danger small" asp-validation-for="ToAccountNumber"></span>
       <label asp-for="Amount"></label>
-      <div class="input-group"><input class="form-control text-end fs-5 fw-semibold" asp-for="Amount" type="number" min=".01" step=".01" placeholder="0.00"><span class="input-group-text" style="border-radius:0 var(--tx-radius-sm) var(--tx-radius-sm) 0;font-weight:600">EGP</span></div>
+      <div class="input-group"><input class="form-control text-end fs-5 fw-semibold" asp-for="Amount" type="number" min=".01" step=".01" placeholder="0.00"><span class="input-group-text" style="border-radius:0 var(--tx-radius-sm) var(--tx-radius-sm) 0;font-weight:600">@Display.Currency</span></div>
       <span class="text-danger small" asp-validation-for="Amount"></span>
       <label asp-for="Description"></label><input class="form-control" asp-for="Description" maxlength="140" placeholder="What is this for? (optional)">
       <button class="btn btn-primary btn-lg w-100 mt-4">Review transfer <svg aria-hidden="true" style="margin:0 0 0 .4rem"><use href="#i-arrow-right" /></svg></button>

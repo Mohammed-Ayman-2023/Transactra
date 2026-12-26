@@ -1,11 +1,12 @@
 @using Transactra.Web.Models.Users
 @model CreateStaffForm
 <partial name="_OversightNav" />
-<h1>Create staff user</h1>
-<form method="post" asp-action="Create" class="card" data-confirm="Create this fictional staff account with these roles?">
+<h1>Invite a staff member</h1>
+<p class="text-secondary">They'll get an email with a link to choose their password. The link works once and expires after 7 days.</p>
+<form method="post" asp-action="Create" class="card" data-confirm="Create this staff account and send the invitation email?">
     <div asp-validation-summary="All"></div>
     <label asp-for="Name"></label><input asp-for="Name" class="form-control" required minlength="2" maxlength="100">
     <label asp-for="Email"></label><input asp-for="Email" type="email" class="form-control" required maxlength="256">
     <fieldset class="my-3"><legend class="h6">Staff roles</legend><partial name="_StaffRoles" model="Model.Roles" /></fieldset>
-    <div><button class="btn btn-primary">Create staff user</button> <a asp-action="Index" class="btn btn-light">Cancel</a></div>
+    <div><button class="btn btn-primary">Send invitation</button> <a asp-action="Index" class="btn btn-light">Cancel</a></div>
 </form>

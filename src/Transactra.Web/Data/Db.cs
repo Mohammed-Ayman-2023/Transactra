@@ -5,7 +5,7 @@ using MySqlConnector;
 
 namespace Transactra.Web.Data;
 
-public sealed class Db(IConfiguration configuration)
+public sealed class Db(Transactra.Web.Platform.PlatformDb platform)
 {
     // Stored-procedure parameter lists, read once per procedure from information_schema.
     private static readonly ConcurrentDictionary<string, IReadOnlyList<(string Name, string Mode)>> ProcParameters =
@@ -13,11 +13,10 @@ public sealed class Db(IConfiguration configuration)
 
     public async Task<MySqlConnection> OpenAsync()
     {
-        var connectionString = configuration.GetConnectionString("TransactraMySql")
-            ?? configuration.GetConnectionString("Transactra");
-        if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("ConnectionStrings:TransactraMySql is required.");
-        var connection = new MySqlConnection(connectionString);
+        // Every banking query runs as the current organization's own MySQL login, inside its own database.
+        var organization = Transactra.Web.Platform.TenantContext.Current
+            ?? throw new InvalidOperationException("No organization is selected for this request.");
+        var connection = new MySqlConnection(platform.TenantConnectionString(organization));
         try
         {
             await connection.OpenAsync();
@@ -123,6 +122,7 @@ public sealed class Db(IConfiguration configuration)
 
     private static async Task<IReadOnlyList<(string Name, string Mode)>> GetProcParametersAsync(MySqlConnection connection, string procedure)
     {
+        // Every organization database has the same routines, so parameter lists are shared across organizations.
         if (ProcParameters.TryGetValue(procedure, out var cached)) return cached;
         await using var command = new MySqlCommand(
             """

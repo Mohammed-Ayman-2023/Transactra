@@ -1,6 +1,38 @@
 # Changelog
 
+## v2.0.0 (December 2026): hosted multi-organization platform
+
+Transactra is now a hosted banking sandbox that any number of organizations can sign up for.
+
+**Platform**
+- One database **and** one MySQL login per organization (`tx_<slug>`, `txu_<id>`, `SELECT` + `EXECUTE` only), derived from `Platform:TenantSecret`; organizations are resolved from the host (`<slug>.<RootDomain>` or a custom domain).
+- Platform database (`transactra_platform`): organizations, operators, platform events, email log.
+- Self-service organization sign-up with currency choice and optional training dataset; provisioning in seconds.
+- Operator console (`/platform`): organizations with usage and schema version, suspend / reactivate, apply migrations, set plan, delete; platform events; email log.
+- Versioned migrations (`sql/mysql/tenant/V###__*.sql` once, `R__*.sql` on change) applied to every organization at startup; mysql-client scripts (with `DELIMITER`) run by `Platform/SqlScript.cs`.
+- Public demo organization, created at startup and rebuilt every 24 hours.
+
+**Organizations**
+- Organization settings: name and brand colour (applied across the workspace); per-organization currency.
+- Sandbox reset, with or without the training dataset; the administrator is kept and signed back in.
+- *Practice as*: administrators sign in as training personas (audited, with a "return to my account" banner). Seeded logins get unusable passwords.
+- Email invitations for staff (7-day single-use links) replace temporary passwords; forgot-password flow (60-minute single-use links). Only SHA-256 hashes of links are stored (`auth_tokens`).
+
+**Security and operations**
+- Sign-in cookies bound to the issuing organization; platform and organization routes scoped before authentication (404 across sites).
+- Strict Content-Security-Policy (all inline script removed), `X-Frame-Options: DENY`, `Permissions-Policy`, HSTS; rate limiting on sign-in, sign-up, reset and operator login.
+- Health checks (`/health/live`, `/health/ready`), JSON console logs, persisted data-protection keys, forwarded headers for reverse proxies.
+- Reconciliation lock is now per organization (was server-wide).
+- Dockerfile, `docker-compose.yml`, `.env.example`; GitHub Actions CI (build with warnings as errors, SQL suite, end-to-end smoke test, banking suite on a provisioned organization, isolation check, Docker image to GHCR); Dependabot.
+
+**Repository**
+- Course materials (SQL Server edition, SRS, ERDs, reports, deliverables, course tests) moved to `course/`.
+- New README, architecture / deployment / operations docs, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull-request templates.
+- Removed the development-only persona and examples pages and the unused sample-data previews.
+
 ## v1.0.1 (23 December 2026): final verification
+
+*Paths in the v1.0.x entries refer to the layout before `course/` existed.*
 
 Both database editions were rebuilt from empty databases (SQL Server 2019 LocalDB, MySQL 8.4.9) and every test suite was run. Results: SQL Server transfers 11/11, compliance 34/34, NFR 19/19, onboarding all PASS; MySQL 21/21.
 

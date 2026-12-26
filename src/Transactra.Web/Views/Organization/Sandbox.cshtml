@@ -1,0 +1,37 @@
+@model SandboxResetForm
+@{
+    ViewData["Title"] = "Sandbox";
+    var org = (Organization)ViewBag.Org;
+    var readOnly = ViewBag.ReadOnly is true;
+}
+<div class="tx-page-head"><div><div class="eyebrow">Organization</div><h1>Sandbox</h1>
+<p class="text-secondary mb-0">Start a training cohort or a test run from a clean slate.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <form class="card tx-danger-zone" asp-action="Sandbox" method="post">
+            <h2 class="h5">Reset the sandbox</h2>
+            <p>This permanently deletes every customer, account, transfer, alert, case, staff member and audit record in <strong>@org.Name</strong>, then rebuilds an empty workspace. Your administrator account is kept.</p>
+            <fieldset disabled="@readOnly">
+                <div class="form-check mt-2">
+                    <input class="form-check-input" asp-for="TrainingData"><label class="form-check-label" asp-for="TrainingData"></label>
+                </div>
+                <label asp-for="ConfirmSlug" class="mt-3"></label>
+                <input class="form-control" asp-for="ConfirmSlug" placeholder="@org.Slug" autocomplete="off" style="max-width:20rem">
+                <span class="text-danger small" asp-validation-for="ConfirmSlug"></span>
+                <button class="btn btn-danger mt-3" data-confirm="Delete all data in @org.Name and rebuild the sandbox?">Reset sandbox</button>
+            </fieldset>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <h2 class="h6">What the training dataset includes</h2>
+            <ul class="small mb-0">
+                <li>8 staff personas across every role</li>
+                <li>40 customers with KYC applications, documents and watchlist screenings</li>
+                <li>64 accounts, 291 transfers and 532 ledger entries</li>
+                <li>30 fraud alerts from 19 planted patterns, and 8 compliance cases</li>
+                <li>Audit history and reconciliation runs</li>
+            </ul>
+        </div>
+    </div>
+</div>

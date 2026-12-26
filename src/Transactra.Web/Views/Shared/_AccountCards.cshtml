@@ -14,7 +14,7 @@
                 <h2>@a.Type account <span class="@Display.Badge(a.Status)">@a.Status</span></h2>
                 <p class="tx-account-number" aria-label="Account number @a.Number">@string.Join(" ", Enumerable.Range(0, (a.Number.Length + 3) / 4).Select(i => a.Number.Substring(i * 4, Math.Min(4, a.Number.Length - i * 4))))</p>
                 <div class="tx-account-balance-label">Balance</div>
-                <div class="tx-account-balance">@a.Balance.ToString("N2") <small>EGP</small></div>
+                <div class="tx-account-balance">@a.Balance.ToString("N2") <small>@Display.Currency</small></div>
             </div>
             <div class="tx-account-body">
                 <div class="tx-limits">

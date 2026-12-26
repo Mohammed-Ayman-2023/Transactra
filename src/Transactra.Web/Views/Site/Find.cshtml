@@ -1,0 +1,13 @@
+@model FindOrganizationForm
+@{ ViewData["Title"] = "Sign in · Transactra"; }
+<div class="tx-narrow">
+    <h1>Sign in to your organization</h1>
+    <p class="text-secondary mb-4">Enter your organization's Transactra address. We'll take you to its sign-in page.</p>
+    <form class="card" method="post" action="/find" asp-antiforgery="true">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <label asp-for="Slug"></label><input class="form-control" asp-for="Slug" autofocus placeholder="your-bank" autocomplete="organization" spellcheck="false">
+        <span class="text-danger small" asp-validation-for="Slug"></span>
+        <button class="btn btn-primary w-100 mt-4">Continue</button>
+    </form>
+    <p class="small mt-3">Don't have one yet? <a href="/signup">Create an organization</a> · Operator? <a href="/platform">Platform console</a></p>
+</div>

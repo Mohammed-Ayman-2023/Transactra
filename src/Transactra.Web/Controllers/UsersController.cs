@@ -4,22 +4,23 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Transactra.Web.Data;
 using Transactra.Web.Infrastructure;
+using Transactra.Web.Platform;
 using Transactra.Web.Models.Users;
 
 namespace Transactra.Web.Controllers;
 
 [Authorize(Roles = Roles.Administrator)]
-public sealed class UsersController(Db db, IPasswordHasher<object> passwordHasher) : ScreenController
+public sealed class UsersController(Db db, IPasswordHasher<object> passwordHasher, AccessRepository access, EmailSender mailer) : ScreenController
 {
     private readonly UsersRepository repository = new(db);
     private int Actor => User.GetUserId();
-    private string PasswordKey => $"StaffTempPassword:{Actor}";
+    private string InviteKey => $"StaffInviteLink:{Actor}";
 
     public async Task<IActionResult> Index(UserFilter filter)
     {
         ViewBag.Filter = filter;
-        ViewBag.TemporaryPassword = HttpContext.Session.GetString(PasswordKey);
-        HttpContext.Session.Remove(PasswordKey);
+        ViewBag.InviteLink = HttpContext.Session.GetString(InviteKey);
+        HttpContext.Session.Remove(InviteKey);
         return View(await repository.ListAsync(filter));
     }
 
@@ -33,8 +34,8 @@ public sealed class UsersController(Db db, IPasswordHasher<object> passwordHashe
             ModelState.AddModelError(string.Empty, "Select one or more of the offered staff roles.");
         if (!ModelState.IsValid) return View(form);
 
-        var tempPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)) + "!a9";
-        var hash = passwordHasher.HashPassword(new object(), tempPassword);
+        // Nobody knows this password: the new staff member chooses their own through the invitation link.
+        var hash = passwordHasher.HashPassword(new object(), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
 
         var result = await repository.CreateStaffAsync(Actor, email, form.Name.Trim(), form.Roles, hash);
         if (!result.Ok)
@@ -43,8 +44,18 @@ public sealed class UsersController(Db db, IPasswordHasher<object> passwordHashe
             return View(form);
         }
 
-        HttpContext.Session.SetString(PasswordKey, tempPassword);
-        TempData["Success"] = $"Created {form.Name.Trim()}.";
+        var newUserId = Convert.ToInt32(result.Outputs["@NewUserId"]);
+        var (tokenResult, token) = await access.CreateTokenAsync(Actor, newUserId, "Invite", 7 * 24 * 60);
+        if (tokenResult.Ok)
+        {
+            var org = Transactra.Web.Platform.TenantContext.Require(HttpContext);
+            var link = Url.Action("AcceptInvite", "Account", new { token }, Request.Scheme)!;
+            await mailer.SendAsync(org.OrgId, email, $"You're invited to {org.Name} on Transactra",
+                $"Hello {form.Name.Trim()},\n\n{User.GetDisplayName()} added you to {org.Name} on Transactra.\n" +
+                $"Choose your password here (the link works once, for 7 days):\n\n{link}\n");
+            HttpContext.Session.SetString(InviteKey, link);
+        }
+        TempData["Success"] = $"Created {form.Name.Trim()} and sent an invitation to {email}.";
         return RedirectToAction(nameof(Index));
     }
 

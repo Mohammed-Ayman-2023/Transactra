@@ -9,7 +9,7 @@
 <div class="card tx-receipt">
   <div class="tx-receipt-head">
     <div class="tx-receipt-icon @iconClass"><svg aria-hidden="true"><use href="#i-@icon" /></svg></div>
-    <div class="tx-receipt-amount">@Model.Amount.ToString("N2") <small style="font-size:1rem;color:var(--tx-muted)">EGP</small></div>
+    <div class="tx-receipt-amount">@Model.Amount.ToString("N2") <small style="font-size:1rem;color:var(--tx-muted)">@Display.Currency</small></div>
     <div class="mt-2"><span class="@Display.Badge(Model.Status)">@Model.Status</span></div>
     @if (Model.RejectionCode is not null) { <div class="small mt-2">@TransferMessages.For(Model.RejectionCode)</div> }
   </div>
@@ -22,7 +22,7 @@
     <dt>Requested</dt><dd>@Display.DateTime(Model.RequestedAt)</dd><dt>Completed</dt><dd>@(Model.CompletedAt is null ? "—" : Display.DateTime(Model.CompletedAt.Value))</dd>
   </dl></div>
   <div class="tx-receipt-actions">
-    <button class="btn btn-secondary" onclick="window.print()"><svg aria-hidden="true"><use href="#i-printer" /></svg>Print</button>
+    <button type="button" class="btn btn-secondary" data-print><svg aria-hidden="true"><use href="#i-printer" /></svg>Print</button>
     <a class="btn btn-light" asp-action="History">Back to history</a>
     <a class="btn btn-light" href="/Transfers/Send">New transfer</a>
   </div>

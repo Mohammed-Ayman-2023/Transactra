@@ -2,20 +2,23 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Transactra.Web.Data;
+using Transactra.Web.Platform;
 using Transactra.Web.Infrastructure;
 using Transactra.Web.Models.Transfers;
 
 namespace Transactra.Web.Controllers;
 
 // Mohammed: FR-01 sign up, FR-02 log in (lockout after 5 failures for 15 min), change password
-public sealed class AccountController(TransfersRepository repo, IPasswordHasher<object> hasher) : ScreenController
+public sealed class AccountController(TransfersRepository repo, AccessRepository access, EmailSender email, IPasswordHasher<object> hasher,
+    IWebHostEnvironment environment) : ScreenController
 {
     private static readonly object Subject = new();
 
     [AllowAnonymous] public IActionResult Login(string? returnUrl) => View(new LoginForm { ReturnUrl = returnUrl });
 
-    [HttpPost, AllowAnonymous]
+    [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(LoginForm form)
     {
         if (!ModelState.IsValid) return View(form);
@@ -40,7 +43,7 @@ public sealed class AccountController(TransfersRepository repo, IPasswordHasher<
 
     [AllowAnonymous] public IActionResult Register() => View(new RegisterForm());
 
-    [HttpPost, AllowAnonymous]
+    [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
     public async Task<IActionResult> Register(RegisterForm form)
     {
         if (!ModelState.IsValid) return View(form);
@@ -48,7 +51,7 @@ public sealed class AccountController(TransfersRepository repo, IPasswordHasher<
         if (!result.Ok) { ModelState.AddModelError(nameof(form.Email), "That email address is already registered."); return View(form); }
         var userId = Convert.ToInt32(result.Outputs["@UserId"]);
         await SignInHelper.SignInAsync(HttpContext, userId, form.DisplayName.Trim(), form.Email.Trim().ToLowerInvariant(), [Roles.Customer]);
-        Success("Welcome to Transactra. Complete your application to open an account.");
+        Success($"Welcome to {TenantContext.Require(HttpContext).Name}. Complete your application to open an account.");
         return Redirect("/Application");
     }
 
@@ -65,6 +68,64 @@ public sealed class AccountController(TransfersRepository repo, IPasswordHasher<
         await repo.SetPasswordAsync(userId, hasher.HashPassword(Subject, form.New));
         Success("Your password was changed.");
         return LocalRedirect(SignInHelper.HomeUrlFor(User));
+    }
+
+    // ---------------- Password reset and invitations ----------------
+
+    [AllowAnonymous] public IActionResult ForgotPassword() => View(new ForgotPasswordForm());
+
+    [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordForm form)
+    {
+        if (!ModelState.IsValid) return View(form);
+        var org = TenantContext.Require(HttpContext);
+        var user = await repo.FindLoginAsync(form.Email);
+        // Same answer whether or not the address exists, so the form cannot be used to discover accounts.
+        if (user is { Status: "Active" })
+        {
+            var (result, token) = await access.CreateTokenAsync(null, user.UserId, "PasswordReset", 60);
+            if (result.Ok)
+            {
+                var link = Url.Action(nameof(ResetPassword), "Account", new { token }, Request.Scheme)!;
+                await email.SendAsync(org.OrgId, user.Email, $"Reset your {org.Name} password",
+                    $"Hello {user.DisplayName},\n\nSomeone asked to reset the password for your {org.Name} account on Transactra.\n" +
+                    $"Choose a new password here (the link works once, for 60 minutes):\n\n{link}\n\nIf this wasn't you, ignore this email.");
+                if (environment.IsDevelopment()) TempData["DevLink"] = link;
+            }
+        }
+        Success("If that address has an account, we've sent a link to reset the password. It expires in 60 minutes.");
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword(string token) => await TokenView(token, "PasswordReset");
+
+    [AllowAnonymous]
+    public async Task<IActionResult> AcceptInvite(string token) => await TokenView(token, "Invite");
+
+    private async Task<IActionResult> TokenView(string token, string purpose)
+    {
+        if (string.IsNullOrWhiteSpace(token) || !await access.TokenUsableAsync(token, purpose))
+        {
+            Error("This link has expired or was already used. Ask for a new one.");
+            return RedirectToAction(purpose == "Invite" ? nameof(Login) : nameof(ForgotPassword));
+        }
+        return View("SetPassword", new SetPasswordForm { Token = token, Purpose = purpose });
+    }
+
+    [HttpPost, AllowAnonymous, EnableRateLimiting("auth")]
+    public async Task<IActionResult> SetPassword(SetPasswordForm form)
+    {
+        if (form.Purpose is not ("Invite" or "PasswordReset")) return BadRequest();
+        if (!ModelState.IsValid) return View("SetPassword", form);
+        var result = await access.ConsumeTokenAsync(form.Token, form.Purpose, hasher.HashPassword(Subject, form.New));
+        if (!result.Ok)
+        {
+            Error("This link has expired or was already used. Ask for a new one.");
+            return RedirectToAction(nameof(Login));
+        }
+        Success(form.Purpose == "Invite" ? "Your password is set. Log in to get started." : "Your password was reset. Log in with the new password.");
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpPost, Authorize]

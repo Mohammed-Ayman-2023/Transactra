@@ -3,9 +3,9 @@
 @{ UserFilter filter = ViewBag.Filter; }
 <partial name="_OversightNav" />
 <h1>Users and roles</h1>
-@if (ViewBag.TemporaryPassword is string password)
+@if (ViewBag.InviteLink is string inviteLink)
 {
-    <div class="alert alert-warning" role="status">Temporary password <code>@password</code>. Copy it now. It appears once.</div>
+    <div class="alert alert-info tx-invite" role="status"><strong>Invitation link</strong> (also emailed, valid for 7 days, works once). Copy it now if you want to share it another way: <input class="form-control form-control-sm mt-2" readonly value="@inviteLink" data-select-on-focus aria-label="Invitation link"></div>
 }
 <form method="get" class="card mb-3">
     <div class="row g-3 align-items-end">
@@ -19,7 +19,7 @@
         <div class="col-auto"><button class="btn btn-primary">Filter</button></div>
     </div>
 </form>
-<a asp-action="Create" class="btn btn-primary mb-3">Create staff user</a>
+<a asp-action="Create" class="btn btn-primary mb-3">Invite staff member</a>
 <div class="table-responsive"><table class="table">
     <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Lockout</th><th>Actions</th></tr></thead>
     <tbody>@foreach (var user in Model)

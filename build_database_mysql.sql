@@ -1,16 +1,25 @@
 -- =====================================================================
--- Transactra: full MySQL 8.x build (schema, routines, views, seed data).
--- Run from this folder with the mysql client as an account that can create databases and routines:
+-- Transactra: single-database MySQL 8.x build (schema, routines, reference data, training dataset).
+-- Used for local development and the SQL test suite. The hosted platform builds one database per
+-- organization from the same scripts (src/Transactra.Web/Platform/Migrator.cs).
+-- Run from the repository root as an account that can create databases and routines:
 --   mysql -u root -p < build_database_mysql.sql
--- The SQL Server build (build_database.sql) is unchanged.
 -- =====================================================================
 SOURCE sql/mysql/00_create_database.sql
-SOURCE sql/mysql/01_schema.sql
-SOURCE sql/mysql/02_foundation.sql
-SOURCE sql/mysql/03_views.sql
-SOURCE sql/mysql/04_procedures.sql
-SOURCE sql/mysql/05_compliance_reporting.sql
-SOURCE sql/mysql/seed/00_reference.sql
-SOURCE sql/mysql/seed/02_onboarding_accounts.sql
-SOURCE sql/mysql/seed/03_transfers.sql
-SOURCE sql/mysql/seed/04_compliance_audit.sql
+USE Transactra;
+SOURCE sql/mysql/tenant/V001__schema.sql
+SOURCE sql/mysql/tenant/V002__funding_account.sql
+SOURCE sql/mysql/tenant/V003__organization_currency.sql
+SOURCE sql/mysql/tenant/V004__auth_tokens.sql
+SOURCE sql/mysql/tenant/V005__training_personas.sql
+SOURCE sql/mysql/tenant/R__10_foundation.sql
+SOURCE sql/mysql/tenant/R__20_views.sql
+SOURCE sql/mysql/tenant/R__30_procedures.sql
+SOURCE sql/mysql/tenant/R__40_compliance_reporting.sql
+SOURCE sql/mysql/tenant/R__50_reference_data.sql
+SOURCE sql/mysql/tenant/R__60_access_tokens.sql
+SOURCE sql/mysql/training/01_staff.sql
+SOURCE sql/mysql/training/02_onboarding_accounts.sql
+SOURCE sql/mysql/training/03_transfers.sql
+SOURCE sql/mysql/training/04_compliance_audit.sql
+SOURCE sql/mysql/training/05_personas.sql

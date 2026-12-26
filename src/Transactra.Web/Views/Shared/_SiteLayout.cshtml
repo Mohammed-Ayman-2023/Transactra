@@ -1,0 +1,57 @@
+@{
+    var title = ViewData["Title"] as string ?? "Transactra";
+    var console = ViewData["Console"] is true;
+    var platformUser = Context.User.Identities.FirstOrDefault(i => i.AuthenticationType == PlatformAuth.Scheme && i.IsAuthenticated);
+}
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#060807"><meta name="color-scheme" content="dark">
+    <meta name="description" content="Transactra is a hosted banking sandbox: core banking, KYC onboarding, fraud monitoring and an exact double-entry ledger, for training teams, fintech builders and universities.">
+    <title>@title</title>
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/transactra.css" asp-append-version="true">
+</head>
+<body class="tx-site">
+<partial name="_Icons" />
+<header class="tx-public-header">
+    <div class="container"><nav aria-label="Main menu">
+        <a class="tx-brand" href="/"><span class="tx-brand-mark" aria-hidden="true">T</span><span class="tx-brand-name">Transactra<small>@(console ? "Platform console" : "Banking sandbox")</small></span></a>
+        @if (console)
+        {
+            if (platformUser is not null)
+            {
+                <a href="/platform">Organizations</a>
+                <a href="/platform/emails">Email log</a>
+                <form action="/platform/logout" method="post" class="d-inline">@Html.AntiForgeryToken()<button class="btn btn-outline-secondary btn-sm">Log out</button></form>
+            }
+        }
+        else
+        {
+            <a href="/#features" class="d-none d-md-inline">Product</a>
+            <a href="/#pricing" class="d-none d-md-inline">Pricing</a>
+            <a href="/find">Sign in</a>
+            <a class="btn btn-gold btn-sm" href="/signup">Start free</a>
+        }
+    </nav></div>
+</header>
+<main id="main" class="@(ViewData["FullBleed"] is true ? "" : "container py-5")">
+    @if (TempData["Success"] is string ok) { <div class="container"><div class="alert alert-success mt-3" role="status">@ok</div></div> }
+    @if (TempData["Error"] is string err) { <div class="container"><div class="alert alert-danger mt-3" role="alert">@err</div></div> }
+    @RenderBody()
+</main>
+<footer class="tx-public-footer"><div class="container">
+    <div class="d-flex flex-wrap gap-4 justify-content-between">
+        <div><strong>Transactra</strong><div class="small text-secondary">A banking sandbox. Simulated money, real database guarantees.</div></div>
+        <div class="d-flex flex-wrap gap-3 small">
+            <a href="/legal/terms">Terms</a><a href="/legal/privacy">Privacy</a><a href="/legal/security">Security</a>
+            <a href="https://github.com/Mohammed-Ayman-2023/Transactra">GitHub</a>
+        </div>
+    </div>
+</div></footer>
+<dialog id="txConfirmModal" aria-labelledby="txConfirmTitle"><h2 id="txConfirmTitle">Confirm action</h2><p></p><div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-light">Cancel</button><button type="button" class="btn btn-primary">Confirm</button></div></dialog>
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

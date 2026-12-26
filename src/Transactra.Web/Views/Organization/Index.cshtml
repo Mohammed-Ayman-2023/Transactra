@@ -1,0 +1,42 @@
+@model OrganizationSettingsForm
+@{
+    ViewData["Title"] = "Organization settings";
+    var org = (Organization)ViewBag.Org;
+    var readOnly = ViewBag.ReadOnly is true;
+    var address = $"{Context.Request.Scheme}://{Context.Request.Host}";
+}
+<div class="tx-page-head"><div><div class="eyebrow">Organization</div><h1>Settings</h1>
+<p class="text-secondary mb-0">How @org.Name appears to your staff and customers.</p></div></div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <form class="card" asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <fieldset disabled="@readOnly">
+                <label asp-for="Name"></label><input class="form-control" asp-for="Name">
+                <span class="text-danger small" asp-validation-for="Name"></span>
+                <label asp-for="AccentColor"></label>
+                <div class="d-flex gap-2 align-items-center">
+                    <input type="color" class="form-control form-control-color" id="accentPicker" value="@Model.AccentColor" data-mirror="#AccentColor" aria-label="Pick a brand colour">
+                    <input class="form-control" asp-for="AccentColor" style="max-width:10rem">
+                </div>
+                <span class="text-danger small" asp-validation-for="AccentColor"></span>
+                <p class="small text-secondary mt-2">Used for buttons, links and highlights across your workspace.</p>
+                <button class="btn btn-primary mt-3">Save settings</button>
+            </fieldset>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <h2 class="h6 mb-3">Workspace</h2>
+            <dl class="tx-dl">
+                <dt>Address</dt><dd><code>@address</code></dd>
+                <dt>Plan</dt><dd>@org.Plan</dd>
+                <dt>Currency</dt><dd>@org.Currency</dd>
+                <dt>Training dataset</dt><dd>@(org.HasTrainingData ? "Loaded" : "Not loaded")</dd>
+                <dt>Schema version</dt><dd>@(org.SchemaVersion ?? "–")</dd>
+                <dt>Created</dt><dd>@Display.DateTime(org.CreatedAt)</dd>
+            </dl>
+            <p class="small text-secondary mb-0">Your organization's data lives in its own database with its own login, separate from every other organization.</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model Organization
+@{ ViewData["Title"] = "Your organization is ready · Transactra"; }
+<div class="tx-narrow text-center">
+    <div class="tx-success-mark"><svg aria-hidden="true"><use href="#i-check-circle" /></svg></div>
+    <h1>@Model.Name is ready</h1>
+    <p class="text-secondary">Your workspace lives at <code>@ViewBag.Address</code>. Bookmark it: it's where you and your team sign in.</p>
+    <a class="btn btn-gold btn-lg mt-2" href="@ViewBag.LoginUrl">Go to your workspace</a>
+    @if (Model.HasTrainingData)
+    {
+        <p class="small text-secondary mt-4 mb-0">The training dataset is loaded. After signing in, open <strong>Practice as</strong> in the sidebar to try each role.</p>
+    }
+</div>

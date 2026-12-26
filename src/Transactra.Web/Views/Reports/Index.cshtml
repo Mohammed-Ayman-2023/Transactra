@@ -30,13 +30,13 @@
            data-labels="@System.Text.Json.JsonSerializer.Serialize(Model.Table.Lines.Select(r => r.Label))"
            data-values="@System.Text.Json.JsonSerializer.Serialize(Model.Table.Lines.Select(r => r.ChartValue))"></canvas></div></div>
         <div class="table-responsive"><table class="table"><thead><tr>
-        @foreach (var heading in Model.Table.Headers) { <th class="@(heading.Contains("(EGP)") ? "money" : "")">@heading</th> }
+        @foreach (var heading in Model.Table.Headers) { <th class="@(heading.Contains("(" + Display.Currency + ")") ? "money" : "")">@heading</th> }
         </tr></thead><tbody>
         @foreach (var row in Model.Table.Lines)
         {
             <tr>@for (int i = 0; i < row.Cells.Length; i++)
             {
-                bool money = Model.Table.Headers[i].Contains("(EGP)");
+                bool money = Model.Table.Headers[i].Contains("(" + Display.Currency + ")");
                 var value = row.Cells[i];
                 <td class="@(money ? "money" : "")">@(money && value is decimal amount ? Display.Money(amount)
                     : value is decimal metric ? metric.ToString("0.00", CultureInfo.InvariantCulture) : value ?? "–")</td>
