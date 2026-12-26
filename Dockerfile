@@ -8,7 +8,7 @@ COPY src/ src/
 COPY sql/mysql/ sql/mysql/
 RUN dotnet publish src/Transactra.Web/Transactra.Web.csproj -c Release -o /app --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
